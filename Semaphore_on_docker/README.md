@@ -11,34 +11,28 @@
 
 **Phase 1 – Configure DNS**
 First, identify the active NetworkManager connection.
-```cmd
+```
 sudo nmcli connection show --active
 ```
 Check the connection name and device. Assuming the connection profile is enp2s0, configure DNS:
-```cmd
+```
 sudo nmcli connection modify enp2s0 ipv4.dns "8.8.8.8 1.1.1.1"
-
 sudo nmcli connection modify enp2s0 ipv4.ignore-auto-dns yes
-
 sudo nmcli connection up enp2s0
 ```
 Validate:
-```cmd
+```
 cat /etc/resolv.conf
-
 nmcli device show enp2s0 | grep IP4.DNS
-
 getent hosts registry-1.docker.io
-
 getent hosts github.com
 ```
 DNS resolution should return IP addresses for both Docker Hub and GitHub.
 
 **Phase 2 – Install Docker Engine**
 Install prerequisites:
-```cmd
+```
 sudo dnf update -y
-
 sudo dnf install -y \
   dnf-plugins-core \
   curl \
@@ -53,12 +47,12 @@ sudo dnf install -y \
   python3-pip
 ```
 Add Docker repository:
-```cmd
+```
 sudo dnf config-manager \
   --add-repo https://download.docker.com/linux/centos/docker-ce.repo
 ```
 Install Docker Engine and Compose:
-```cmd
+```
 sudo dnf install -y \
   docker-ce \
   docker-ce-cli \
@@ -67,21 +61,18 @@ sudo dnf install -y \
   docker-compose-plugin
 ```
 Enable Docker:
-```cmd
+```
 sudo systemctl enable --now docker
 ```
 Verify:
-```cmd
+```
 sudo systemctl status docker
-
 sudo docker version
-
 sudo docker compose version
-
 sudo docker info
 ```
 Test Docker:
-```cmd
+```
 sudo docker run --rm hello-world
 ```
 **Phase 3 – Configure Ansible Automation Account and SSH Authentication**
@@ -254,7 +245,6 @@ sudo visudo -cf /etc/sudoers.d/ansible
 Verify the account and sudo privileges:
 ```
 id ansible
-
 sudo -l -U ansible
 ```
 
@@ -293,9 +283,7 @@ Number of key(s) added: 1
 If necessary, connect using your administrative account and verify:
 ```
 sudo chown -R ansible:ansible /home/ansible/.ssh
-
 sudo chmod 700 /home/ansible/.ssh
-
 sudo chmod 600 /home/ansible/.ssh/authorized_keys
 ```
 
@@ -356,11 +344,8 @@ Remote command execution is successful.
 Create deployment directory:
 ```
 su - sysadmin
-
 sudo mkdir -p /opt/semaphore
-
 sudo chown "$USER":"$USER" /opt/semaphore
-
 cd /opt/semaphore
 ```
 
@@ -440,21 +425,22 @@ services:
 
 The persistent Docker volume protects SQLite data when the container is recreated.
 
-Deploy:
+**Validate and start Semaphore**
 ```
 cd /opt/semaphore
+docker compose config
+```
 
+Pull the image and start the service:
+```
 docker compose pull
-
 docker compose up -d
 ```
 
 Check deployment:
 ```
 docker compose ps
-
 docker compose logs --tail=100 semaphore
-
 docker inspect semaphore --format '{{.State.Status}}'
 ```
 
@@ -494,9 +480,7 @@ If Ansible is missing, let me know the output. We should build a custom Semaphor
 If you are using firewalld, allow Semaphore access from your trusted LAN.
 ```
 sudo firewall-cmd --permanent --add-port=3000/tcp
-
 sudo firewall-cmd --reload
-
 sudo firewall-cmd --list-ports
 ```
 For a homelab, this is convenient. For a shared or production network, restrict access to trusted source addresses instead of exposing port 3000 to every network.
