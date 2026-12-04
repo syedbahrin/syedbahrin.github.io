@@ -659,7 +659,7 @@ For this example, create a static inventory containing two Rocky Linux servers.
 k3s01 ansible_host=xxx.xxx.xxx.xxx
 
 [rocky_servers:vars]
-ansible_user=sysadmin
+ansible_user=ansible
 ansible_become=true
 ansible_python_interpreter=/usr/bin/python3
 ```
