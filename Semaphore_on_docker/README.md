@@ -355,6 +355,8 @@ Remote command execution is successful.
 **Phase 4 – Deploy Semaphore with SQLite**
 Create deployment directory:
 ```
+su - sysadmin
+
 sudo mkdir -p /opt/semaphore
 
 sudo chown "$USER":"$USER" /opt/semaphore
