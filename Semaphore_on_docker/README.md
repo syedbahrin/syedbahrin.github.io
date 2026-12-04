@@ -671,7 +671,7 @@ Configure the inventory settings:
 |:-|:-|
 |Name|Rocky Linux Servers|
 |Type|Static|
-|User Credentials|Rocky Linux SSH|
+|User Credentials|ansible-ssh-key|
 
 Save the inventory.
 
