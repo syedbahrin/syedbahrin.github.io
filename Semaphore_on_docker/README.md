@@ -710,144 +710,107 @@ access is required.
 
 ------------------------------------------------------------------------
 
-**Phase 6 - Prepare for Semaphore integration**
-The Linux automation account and SSH authentication have now been configured. The next step is to integrate the SSH private key with Semaphore so that it can authenticate with and manage remote Linux servers.
+## 7. Phase 6 -- Configure Semaphore and GitHub
 
-**1. Create Your First Semaphore Project**
+### 7.1 Create a Semaphore project
 
 Log in to the Semaphore web interface.
 
-Navigate to the **Projects** section and select **New Project**.
+Navigate to **Projects → New Project**.
 
-Configure the project as follows:
+Create:
 
-|Setting|Value|
-|:-|:-|
-|Project Name|Infrastructure Management|
+  Setting        Value
+  -------------- -----------------------------
+  Project name   `Infrastructure Management`
 
-Select **Create Project**.
+The project contains the resources used by its automation tasks,
+including repositories, inventories, key store entries and task
+templates.
 
-Once the project has been created, you should see the following main sections:
+### 7.2 Add the SSH private key to Semaphore
 
-    Task Templates
-    Repositories
-    Inventory
-    Key Store
-    Variable Groups
-    Workflows
-    Schedule
+The key pair was generated under:
 
-These components provide the foundation for organizing and executing Ansible automation tasks through Semaphore.
-
-**2. Locate the SSH private key**
-
-On the automation server, the SSH key pair generated for the ansible account is located at:
-
-Private key:
-```
+``` text
 /home/ansible/.ssh/id_ed25519
-```
-
-Public key:
-```
 /home/ansible/.ssh/id_ed25519.pub
 ```
 
-The private key will be imported into Semaphore, while the corresponding public key must be installed in the authorized_keys file of the remote Linux accounts that Semaphore will manage.
+The private key is imported into Semaphore. The public key must already
+be present in the `authorized_keys` file of the matching remote
+`ansible` account.
 
-**3. Configure Semaphore credentials**
+On `rk01`, display the private key as the `ansible` account:
 
-Log in to the Semaphore web interface.
-
-Navigate to:
-
-**Key Store → New Key**
-
-Configure the SSH credential:
-|Setting|Value|
-|:-|:-|
-|Name|ansible-ssh-key|
-|Type|SSH|
-|Username|ansible|
-|Private key|Contents of id_ed25519|
-|Passphrase|Leave empty if no passphrase was configured|
-
-To obtain the private key contents, run the following command on the automation server:
+``` bash
+sudo -u ansible cat /home/ansible/.ssh/id_ed25519
 ```
-sudo cat /home/ansible/.ssh/id_ed25519
 
+Copy the complete output, including the BEGIN and END lines. Do not
+share it in chat, GitHub, tickets or other untrusted locations.
+
+In Semaphore, open the project and navigate to **Key Store → New Key**.
+
+Create the SSH key:
+
+  Setting       Value
+  ------------- --------------------------------------------------
+  Name          `ansible-ssh-key`
+  Type          SSH
+  Username      `ansible`
+  Private key   Complete contents of `id_ed25519`
+  Passphrase    Leave blank only if no passphrase was configured
+
+Save the key.
+
+> The key's username must match the remote account that owns the
+> corresponding public key. Semaphore uses this stored credential when
+> it connects to managed hosts.
+
+
+### 7.3 Create or prepare the GitHub repository
+
+Use a dedicated repository for your infrastructure automation, for
+example:
+
+``` text
+https://github.com/syedbahrin/Homelab-Semaphore.git
 ```
-Copy the entire contents, including the BEGIN and END lines, and paste them into the Private Key field.
 
-Save the credential.
+Create a private repository if it will contain internal host details or
+infrastructure configuration.
 
-**Important:** Semaphore runs inside its own Docker container. It uses the SSH credentials configured through its web interface to authenticate with managed Linux servers. It does not automatically inherit the SSH identity of the ansible account on the automation server.
+For a public HTTPS repository, no Git authentication key is normally
+required. For a private repository, configure a separate GitHub
+credential in Semaphore, such as an appropriately scoped token or deploy
+key. **Do not reuse the Linux SSH automation key as the GitHub
+credential.**
 
-The ansible account is used to generate and maintain the SSH key pair. Semaphore uses the imported private key independently when executing automation tasks.
+### 7.4 Add the repository to Semaphore
 
-**Security considerations**
+In the project, navigate to **Repositories → New Repository**.
 
-For this controlled homelab environment, the configuration provides convenient SSH-based automation access. However, observe the following security practices:
+For a public repository:
 
-1. Dedicated automation account: Use a dedicated ansible account instead of root for remote automation.
-2. SSH authentication: Prefer SSH public-key authentication over password-based authentication.
-3. Private key protection: Restrict access to the private key and never expose it in Git repositories, scripts, or unauthorized locations.
-4. Sudo permissions: NOPASSWD: ALL grants unrestricted root-level privilege escalation. Consider limiting permitted commands in production environments.
-5. Network access: Restrict SSH access to authorized automation hosts wherever practical.
-6. Account consistency: Ensure that the required automation account exists on every managed Linux server and that its SSH public key is authorized.
-7. Key management: Establish a process for backing up, rotating, and revoking SSH keys when necessary.
+  --------------------------------------------------------------------------------------------------
+  Setting                             Value
+  ----------------------------------- --------------------------------------------------------------
+  Name                                `Homelab-Semaphore`
 
-**4. Prepare a Git Repository**
+  Git URL                             `https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git`
 
-For initial testing, you can use the official Semaphore demo repository:
+  Branch                              `main`
 
-https://github.com/semaphoreui/semaphore-demo
+  Access key                          None, if the repository is public
+  --------------------------------------------------------------------------------------------------
 
-Within your Semaphore project, navigate to:
+For a private repository, select the separate GitHub credential created
+for repository access.
 
-**Repositories → New Repository**
+Save the repository and verify that Semaphore can retrieve it.
 
-Configure the repository as follows:
-
-|Setting|Value|
-|:-|:-|
-|Name|Homelab-Semaphore|
-|Git URL|https://github.com/syedbahrin/Homelab-Semaphore.git|
-|Branch|main|
-|Access Key|ansible-ssh-key|
-
-Save the repository configuration.
-
-For actual infrastructure management, I recommend creating a separate private Git repository to store your Ansible playbooks, inventories, and related automation files.
-
-This provides better control over version history, access permissions, and infrastructure configuration.
-
-**5. Configure SSH Credentials for Managed Rocky Linux Servers**
-
-The SSH credential created earlier can be used if the same private key and remote account are authorized on the managed servers.
-
-Alternatively, create a separate credential specifically for managing your Rocky Linux servers.
-
-Navigate to:
-
-**Key Store → New Key**
-
-Configure the following settings:
-|Setting|Value|
-|:-|:-|
-|Name|ansible-ssh-key|
-|Type|SSH|
-|Username|ansible|
-|Private Key|Contents of the corresponding SSH private key|
-|Passphrase|none|
-
-Save the credential.
-
-**Important:** The corresponding public key must already be installed in the remote account's ~/.ssh/authorized_keys file on each managed Rocky Linux server.
-
-The SSH username configured in the credential must match the remote Linux account that owns the authorized public key.
-
-**6. Create an Ansible Inventory**
+### 7.5 Create an Ansible inventory
 
 An inventory defines the Linux servers that Ansible will manage.
 
@@ -885,7 +848,7 @@ Save the inventory.
 
 The ansible_become=true setting enables privilege escalation when required by your playbooks.
 
-**7. Create Your First Ansible Playbook**
+### 7.6 Create the first connectivity playbook
 
 Now that the repository and inventory are configured, create a simple playbook to verify connectivity with the managed Rocky Linux servers.
 
@@ -917,60 +880,49 @@ Inside your Git repository, create the following file:
         var: server_uptime.stdout
 ```
 
-This playbook performs three basic checks:
+This playbook:
 
-1. Displays the hostname of each managed server.
-2. Retrieves and displays the operating system distribution and version.
-3. Executes the uptime command and displays the server uptime.
+1.  Connects to the hosts in `rocky_servers`.
+2.  Collects system facts.
+3.  Displays the inventory hostname.
+4.  Displays the operating system distribution and version.
+5.  Runs `uptime` and displays its output.
 
-The gather_facts: yes setting allows Ansible to collect system information before executing the tasks.
+`changed_when: false` ensures that the read-only uptime check is not
+reported as a configuration change.
 
-The changed_when: false setting ensures that the uptime check does not incorrectly report a configuration change.
+### 7.7 Create a Semaphore task template
 
-Once the playbook is ready, commit and push it to your Git repository.
+In the project, navigate to **Task Templates → New Template**.
 
-**8. Create a Semaphore Task Template**
+Configure:
 
-A Task Template defines how Semaphore executes an Ansible playbook using a selected repository, inventory, and credentials.
-
-Navigate to:
-
-**Task Templates → New Template**
-
-Configure the template as follows:
-
-|Setting|Value|
-|:-|:-|
-|Name|Test Rocky Connectivity|
-|Playbook|test-connectivity.yml|
-|Inventory|Rocky Linux Servers|
-|Repository|Semaphore Demo or your own repository|
-|Type|Ansible|
+  Setting      Value
+  ------------ -----------------------------------
+  Name         `Test Rocky Connectivity`
+  Type         Ansible
+  Repository   `Homelab-Semaphore`
+  Inventory    `Rocky Linux Servers`
+  Playbook     `playbooks/test-connectivity.yml`
 
 Save the template.
 
-Once created, select Run to execute the playbook.
+Select **Run** to execute the playbook.
 
-Semaphore will retrieve the playbook from the configured Git repository, connect to the managed Rocky Linux servers using the configured SSH credentials, and execute the Ansible tasks.
+### 7.8 Verify the task output
 
-**9. Verify the Automation Results**
+A successful run should show:
 
-After the task completes, review the execution output in the Semaphore interface.
+-   The managed host hostname (`k3s01`).
+-   The detected Rocky Linux distribution and version.
+-   The host uptime.
+-   A successful task status.
 
-You should see successful results showing:
+Successful execution confirms that:
 
-    The hostname of each managed Rocky Linux server.
-    The detected operating system distribution and version.
-    The current uptime of each server.
-
-If all tasks complete successfully, this confirms that:
-
-1. Semaphore can access the configured Git repository.
-2. The inventory correctly identifies the managed Linux servers.
-3. SSH public-key authentication is working.
-4. Ansible can establish connections to the remote servers.
-5. The initial Ansible playbook executes successfully.
-
-At this stage, your Semaphore environment is ready for basic Ansible automation.
-
-You can now proceed to develop additional playbooks for package management, system updates, user administration, service management, and other infrastructure automation tasks.
+1.  Semaphore can retrieve the GitHub repository.
+2.  The inventory identifies the managed server.
+3.  SSH public-key authentication works.
+4.  Ansible can connect to the remote Linux host.
+5.  Privilege escalation works where required.
+6.  The playbook executes successfully.
