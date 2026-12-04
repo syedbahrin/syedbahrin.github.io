@@ -423,7 +423,7 @@ services:
       - "3000:3000"
 
     volumes:
-      - semaphore-data:/var/lib/semaphore
+      - ./data:/var/lib/semaphore
 
     environment:
       SEMAPHORE_DB_DIALECT: sqlite
@@ -436,9 +436,6 @@ services:
       SEMAPHORE_ADMIN_EMAIL: admin@localhost
 
       SEMAPHORE_ACCESS_KEY_ENCRYPTION: ${SEMAPHORE_ACCESS_KEY_ENCRYPTION}
-
-volumes:
-  semaphore-data:
 ```
 
 The persistent Docker volume protects SQLite data when the container is recreated.
