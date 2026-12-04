@@ -507,7 +507,33 @@ For a homelab, this is convenient. For a shared or production network, restrict 
 **Phase 6 - Prepare for Semaphore integration**
 The Linux automation account and SSH authentication have now been configured. The next step is to integrate the SSH private key with Semaphore so that it can authenticate with and manage remote Linux servers.
 
-**1. Locate the SSH private key**
+**1. Create Your First Semaphore Project**
+
+Log in to the Semaphore web interface.
+
+Navigate to the Projects section and select New Project.
+
+Configure the project as follows:
+
+|Setting|Value|
+|:-|:-|
+|Project Name|Infrastructure Management|
+
+Select **Create Project**.
+
+Once the project has been created, you should see the following main sections:
+
+    Task Templates
+    Repositories
+    Inventory
+    Key Store
+    Variable Groups
+    Workflows
+    Schedule
+
+These components provide the foundation for organizing and executing Ansible automation tasks through Semaphore.
+
+**2. Locate the SSH private key**
 
 On the automation server, the SSH key pair generated for the ansible account is located at:
 
@@ -523,7 +549,7 @@ Public key:
 
 The private key will be imported into Semaphore, while the corresponding public key must be installed in the authorized_keys file of the remote Linux accounts that Semaphore will manage.
 
-**2. Configure Semaphore credentials**
+**3. Configure Semaphore credentials**
 
 Log in to the Semaphore web interface.
 
@@ -564,32 +590,6 @@ For this controlled homelab environment, the configuration provides convenient S
 5. Network access: Restrict SSH access to authorized automation hosts wherever practical.
 6. Account consistency: Ensure that the required automation account exists on every managed Linux server and that its SSH public key is authorized.
 7. Key management: Establish a process for backing up, rotating, and revoking SSH keys when necessary.
-
-**3. Create Your First Semaphore Project**
-
-Log in to the Semaphore web interface.
-
-Navigate to the Projects section and select New Project.
-
-Configure the project as follows:
-
-|Setting|Value|
-|:-|:-|
-|Project Name|Infrastructure Management|
-
-Select **Create Project**.
-
-Once the project has been created, you should see the following main sections:
-
-    Task Templates
-    Repositories
-    Inventory
-    Key Store
-    Variable Groups
-    Workflows
-    Schedule
-
-These components provide the foundation for organizing and executing Ansible automation tasks through Semaphore.
 
 **4. Prepare a Git Repository**
 
