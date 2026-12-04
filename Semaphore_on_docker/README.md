@@ -47,6 +47,7 @@ sudo dnf install -y \
   vim \
   nano \
   iptables \
+  openssl \
   openssh-clients \
   python3 \
   python3-pip
