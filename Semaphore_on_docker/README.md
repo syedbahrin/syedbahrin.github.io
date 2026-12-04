@@ -671,17 +671,11 @@ http://<RK01_IP>:3000
 ```
 
 Log in with:
-
-  -----------------------------------------------------------------------
-  Field                               Value
-  ----------------------------------- -----------------------------------
-  Username                            `admin`
-
-  Password                            Value of `SEMAPHORE_ADMIN_PASSWORD`
-                                      in `/opt/semaphore/.env`
-
-  Database                            SQLite
-  -----------------------------------------------------------------------
+|Field|Value|
+|:-|:-|
+|Username|admin|
+|Password|Value of `SEMAPHORE_ADMIN_PASSWORD` in `/opt/semaphore/.env`|
+|Database|SQLite|
 
 ### 5.7 Verify Ansible and Git inside the container
 
@@ -740,10 +734,9 @@ Log in to the Semaphore web interface.
 Navigate to **Projects → New Project**.
 
 Create:
-
-  Setting        Value
-  -------------- -----------------------------
-  Project name   `Infrastructure Management`
+|Setting|Value|
+|:-|:-|
+|Project Name|Infrastructure Management|
 
 The project contains the resources used by its automation tasks,
 including repositories, inventories, key store entries and task
@@ -774,14 +767,13 @@ share it in chat, GitHub, tickets or other untrusted locations.
 In Semaphore, open the project and navigate to **Key Store → New Key**.
 
 Create the SSH key:
-
-  Setting       Value
-  ------------- --------------------------------------------------
-  Name          `ansible-ssh-key`
-  Type          SSH
-  Username      `ansible`
-  Private key   Complete contents of `id_ed25519`
-  Passphrase    Leave blank only if no passphrase was configured
+|Setting|Value|
+|:-|:-|
+|Name|ansible-ssh-key|
+|Type|SSH|
+|Username|ansible|
+|Private Key|Complete contents of `id_ed25519`|
+|Passphrase|Leave blank only if no passphrase was configured|
 
 Save the key.
 
@@ -813,18 +805,13 @@ credential.**
 In the project, navigate to **Repositories → New Repository**.
 
 For a public repository:
-
-  --------------------------------------------------------------------------------------------------
-  Setting                             Value
-  ----------------------------------- --------------------------------------------------------------
-  Name                                `Homelab-Semaphore`
-
-  Git URL                             `https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git`
-
-  Branch                              `main`
-
-  Access key                          None, if the repository is public
-  --------------------------------------------------------------------------------------------------
+  |Setting|Value|
+  |:-|:-|
+  |Name|Homelab-Semaphore|
+  |Git URL|https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git|
+  |Branch|main|
+  |Access key|None, if the repository is public|
+  
 
 For a private repository, select the separate GitHub credential created
 for repository access.
@@ -918,13 +905,13 @@ In the project, navigate to **Task Templates → New Template**.
 
 Configure:
 
-  Setting      Value
-  ------------ -----------------------------------
-  Name         `Test Rocky Connectivity`
-  Type         Ansible
-  Repository   `Homelab-Semaphore`
-  Inventory    `Rocky Linux Servers`
-  Playbook     `playbooks/test-connectivity.yml`
+|Setting|Value|
+|:-|:-|
+|Name|Test Rocky Connectivity|
+|Type|Ansible|
+|Repository|Homelab-Semaphore|
+|Inventory|Rocky Linux Servers|
+|Playbook|playbooks/test-connectivity.yml|
 
 Save the template.
 
