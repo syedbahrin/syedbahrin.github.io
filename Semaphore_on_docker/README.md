@@ -53,7 +53,7 @@ verify this before running network commands.
 
 ## 2. Phase 1 -- Configure DNS
 
-Run on the automation server (`rk01`).
+Run on the automation server (`rk01` and k3s01).
 
 ### 2.1 Identify the active connection
 
@@ -85,6 +85,34 @@ getent hosts github.com
 ```
 
 **Expected result:** DNS lookup returns one or more IP addresses for Docker Hub and GitHub.
+
+### 2.4 Add hosts to /etc/hosts
+
+Run on each Linux server:
+```
+sudo tee -a /etc/hosts <<EOF
+172.16.165.163 k3s01
+172.16.165.162 dk01
+EOF
+```
+
+Verify hostname resolution:
+```
+getent hosts k3s01
+getent hosts dk01
+```
+
+Expected output:
+```
+172.16.165.163 k3s01
+172.16.165.162 dk01
+```
+
+Test connectivity using hostnames:
+```
+ping -c 3 k3s01
+ping -c 3 dk01
+```
 
 ------------------------------------------------------------------------
 
