@@ -629,7 +629,7 @@ Navigate to:
 Configure the following settings:
 |Setting|Value|
 |:-|:-|
-|Name|Rocky Linux SSH|
+|Name|ansible-ssh-key|
 |Type|SSH|
 |Username|ansible|
 |Private Key|Contents of the corresponding SSH private key|
