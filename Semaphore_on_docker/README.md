@@ -384,17 +384,10 @@ ssh-keygen -lf ~/.ssh/id_ed25519.pub
 ```
 
 The key pair consists of:
-
-  -----------------------------------------------------------------------
-  File                                Purpose
-  ----------------------------------- -----------------------------------
-  `id_ed25519`                        Private key; keep on the automation
-                                      server and import its contents into
-                                      Semaphore
-
-  `id_ed25519.pub`                    Public key; install on each managed
-                                      host
-  -----------------------------------------------------------------------
+|File|Purpose|
+|:-|:-|
+|id_ed25519|Private key; keep on the automation server and import its contents into Semaphore|
+id_ed25519.pub|Public key; install on each managed host|
 
 **Never copy the private key to a managed server or commit it to
 GitHub.**
