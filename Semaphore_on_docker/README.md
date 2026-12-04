@@ -26,8 +26,8 @@ Example host roles:
 
 |Role|Hostname|Address|
 |:-|:-|:-|
-|Semaphore automation server|rk01|rk01_IP|
-|Managed Linux server|k3s01|k3s_IP|
+|Semaphore automation server|rk01|172.16.165.162|
+|Managed Linux server|k3s01|172.16.165.163|
 
 Replace the placeholders with the actual addresses in your environment.
 The examples assume the active NetworkManager profile is named `enp2s0`;
@@ -403,7 +403,7 @@ exit
 Connect using an existing administrative account:
 
 ``` bash
-ssh sysadmin@<K3S01_IP>
+ssh sysadmin@k3s01
 ```
 
 Create the account:
@@ -446,7 +446,7 @@ sudo -iu ansible
 Copy the public key to the managed host:
 
 ``` bash
-ssh-copy-id -i ~/.ssh/id_ed25519.pub ansible@<K3S01_IP>
+ssh-copy-id -i ~/.ssh/id_ed25519.pub ansible@k3s01
 ```
 
 Enter the initial password for the `ansible` account on `k3s01` when
@@ -472,7 +472,7 @@ sudo chmod 600 /home/ansible/.ssh/authorized_keys
 From `rk01`, while operating as the `ansible` account:
 
 ``` bash
-ssh ansible@<K3S01_IP>
+ssh ansible@k3s01
 ```
 
 The connection should succeed without asking for the account password if
@@ -501,7 +501,7 @@ exit
 Run a non-interactive remote test from `rk01`:
 
 ``` bash
-ssh ansible@<K3S01_IP> \
+ssh ansible@k3s01 \
   "hostname && whoami && sudo whoami"
 ```
 
@@ -667,7 +667,7 @@ A successful HTTP response confirms that the web service is responding.
 Then open:
 
 ``` text
-http://<RK01_IP>:3000
+http://172.16.165.162:3000
 ```
 
 Log in with:
@@ -833,7 +833,7 @@ For this example, create a static inventory containing two Rocky Linux servers.
 **Inventory content:**
 ```
 [rocky_servers]
-k3s01 ansible_host=xxx.xxx.xxx.xxx
+k3s01 ansible_host=172.16.165.163
 
 [rocky_servers:vars]
 ansible_user=ansible
