@@ -607,8 +607,8 @@ Configure the repository as follows:
 |:-|:-|
 |Name|Homelab-Semaphore|
 |Git URL|https://github.com/syedbahrin/Homelab-Semaphore.git|
-|Branch|master|
-|Access Key|none|
+|Branch|main|
+|Access Key|ansible-ssh-key|
 
 Save the repository configuration.
 
