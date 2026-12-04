@@ -805,12 +805,12 @@ credential.**
 In the project, navigate to **Repositories → New Repository**.
 
 For a public repository:
-  |Setting|Value|
-  |:-|:-|
-  |Name|Homelab-Semaphore|
-  |Git URL|https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git|
-  |Branch|main|
-  |Access key|None, if the repository is public|
+|Setting|Value|
+|:-|:-|
+|Name|Homelab-Semaphore|
+|URL or path|https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git|
+|Branch/Tag|main|
+|Access key|None, if the repository is public|
   
 
 For a private repository, select the separate GitHub credential created
@@ -824,7 +824,7 @@ An inventory defines the Linux servers that Ansible will manage.
 
 Navigate to:
 
-**Inventory → New Inventory**
+**Inventory → New Inventory → Ansible Inventory**
 
 For this example, create a static inventory containing two Rocky Linux servers.
 
@@ -901,7 +901,7 @@ reported as a configuration change.
 
 ### 7.7 Create a Semaphore task template
 
-In the project, navigate to **Task Templates → New Template**.
+In the project, navigate to **Task Templates → New Template → Ansible Playbook**.
 
 Configure:
 
@@ -911,7 +911,7 @@ Configure:
 |Type|Ansible|
 |Repository|Homelab-Semaphore|
 |Inventory|Rocky Linux Servers|
-|Playbook|playbooks/test-connectivity.yml|
+|Path to playbook file|test-connectivity.yml|
 
 Save the template.
 
