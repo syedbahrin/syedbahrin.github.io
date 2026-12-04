@@ -18,7 +18,7 @@ GitHub against managed Linux hosts.
 |Semaphore database|SQLite|
 |Source control|GitHub|
 |Automation account|ansible|
-|Persistent host directory|`/opt/semaphore`|
+|Persistent host directory|/opt/semaphore|
 |Semaphore web port|TCP 3000|
 |SSH authentication|ED25519 key pair|
 
@@ -42,7 +42,7 @@ verify this before running network commands.
 4.  Semaphore runs Ansible inside its container.
 5.  Ansible connects to managed hosts as the dedicated `ansible` account
     using SSH key authentication.
-6.  Ansible uses `sudo` on the managed host when a task requires
+6.  Ansible uses **sudo** on the managed host when a task requires
     elevated privileges.
 
 > **Important:** The SSH private key imported into Semaphore is used by
@@ -53,7 +53,7 @@ verify this before running network commands.
 
 ## 2. Phase 1 -- Configure DNS
 
-Run on the automation server (`rk01` and k3s01).
+Run on the automation server (rk01 and k3s01).
 
 ### 2.1 Identify the active connection
 
@@ -118,7 +118,7 @@ ping -c 3 dk01
 
 ## 3. Phase 2 -- Install Docker Engine and Compose
 
-Run on `rk01`.
+Run on **rk01**.
 
 ### 3.1 Update the operating system and install prerequisites
 
@@ -208,7 +208,7 @@ The configuration involves:
 
 **Create Ansible account on the automation server**
 
-Run these commands on rk01 server.
+Run these commands on **rk01** server.
 ```
 sudo useradd -m -s /bin/bash ansible
 ```
@@ -437,7 +437,7 @@ sudo sudo -l -U ansible
 
 ### 4.5 Install the public key on `k3s01`
 
-Return to `rk01` and switch to the automation account:
+Return to **rk01** and switch to the automation account:
 
 ``` bash
 sudo -iu ansible
@@ -458,7 +458,7 @@ The public key should be added to:
 /home/ansible/.ssh/authorized_keys
 ```
 
-If permissions need correction, run on `k3s01` using an administrative
+If permissions need correction, run on **k3s01** using an administrative
 account:
 
 ``` bash
@@ -478,7 +478,7 @@ ssh ansible@k3s01
 The connection should succeed without asking for the account password if
 the key was installed correctly.
 
-On `k3s01`, run:
+On **k3s01**, run:
 
 ``` bash
 whoami
@@ -498,7 +498,7 @@ Exit the SSH session:
 exit
 ```
 
-Run a non-interactive remote test from `rk01`:
+Run a non-interactive remote test from **rk01**:
 
 ``` bash
 ssh ansible@k3s01 \
@@ -520,7 +520,7 @@ passwordless sudo.
 
 ## 5. Phase 4 -- Deploy Semaphore UI with SQLite
 
-Run on `rk01`.
+Run on **rk01**.
 
 ### 5.1 Create the persistent application directory
 
