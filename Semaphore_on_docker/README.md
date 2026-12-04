@@ -511,7 +511,7 @@ The Linux automation account and SSH authentication have now been configured. Th
 
 Log in to the Semaphore web interface.
 
-Navigate to the Projects section and select New Project.
+Navigate to the **Projects** section and select **New Project**.
 
 Configure the project as follows:
 
