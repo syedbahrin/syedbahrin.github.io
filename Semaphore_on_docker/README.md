@@ -364,6 +364,21 @@ sudo chown "$USER":"$USER" /opt/semaphore
 cd /opt/semaphore
 ```
 
+If sysadmin also needs to run Docker without sudo, separately add it to the Docker group:
+```
+sudo usermod -aG docker sysadmin
+```
+
+Refresh the Docker group in your current session
+```
+newgrp docker
+```
+
+Verify group membership
+```
+id
+```
+
 Generate a secure administrator password and encryption key:
 ```
 SEMAPHORE_ADMIN_PASSWORD=$(openssl rand -base64 24)
