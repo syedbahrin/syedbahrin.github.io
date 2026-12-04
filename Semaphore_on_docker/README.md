@@ -1,42 +1,102 @@
-|Field|Value|
-|:-|:-|
-|Operating System|RockyLinux 10.3 Minimal|
-|Container runtime|Docker Engine|
-|Orchestration|Docker Compose|
-|Semaphore|Semaphore UI|
-|Database|SQLite|
-|Git integration|GitHub|
-|Dedicated Linux account|ansible|
-|Mount point|/opt/semaphore (for persistent Semaphore configuration and database storage)|
+# Rocky Linux 10.3 Homelab
 
-**Phase 1 – Configure DNS**
-First, identify the active NetworkManager connection.
-```cmd
+## Docker Engine, Ansible and Semaphore UI with SQLite
+
+**Purpose:** Deploy Semaphore UI on a Rocky Linux 10.3 server using
+Docker Compose and SQLite, then use it to run Ansible playbooks from
+GitHub against managed Linux hosts.
+
+------------------------------------------------------------------------
+
+## 1. Environment and design
+
+  Component                   Value
+  --------------------------- --------------------------
+  Operating system            Rocky Linux 10.3 Minimal
+  Container runtime           Docker Engine
+  Container orchestration     Docker Compose
+  Automation interface        Semaphore UI
+  Semaphore database          SQLite
+  Source control              GitHub
+  Automation account          `ansible`
+  Persistent host directory   `/opt/semaphore`
+  Semaphore web port          TCP 3000
+  SSH authentication          ED25519 key pair
+
+Example host roles:
+
+  Role                          Hostname   Address
+  ----------------------------- ---------- --------------
+  Semaphore automation server   `rk01`     `<RK01_IP>`
+  Managed Linux server          `k3s01`    `<K3S01_IP>`
+
+Replace the placeholders with the actual addresses in your environment.
+The examples assume the active NetworkManager profile is named `enp2s0`;
+verify this before running network commands.
+
+### How the components fit together
+
+1.  Docker Compose starts the Semaphore container.
+2.  Semaphore stores its application data in the persistent
+    `/opt/semaphore` host directory.
+3.  Semaphore retrieves playbooks from the configured GitHub repository.
+4.  Semaphore runs Ansible inside its container.
+5.  Ansible connects to managed hosts as the dedicated `ansible` account
+    using SSH key authentication.
+6.  Ansible uses `sudo` on the managed host when a task requires
+    elevated privileges.
+
+> **Important:** The SSH private key imported into Semaphore is used by
+> the Semaphore execution environment. It is not automatically inherited
+> from the Linux account on the Docker host.
+
+------------------------------------------------------------------------
+
+## 2. Phase 1 -- Configure DNS
+
+Run on the automation server (`rk01`).
+
+### 2.1 Identify the active connection
+
+``` bash
 sudo nmcli connection show --active
 ```
-Check the connection name and device. Assuming the connection profile is enp2s0, configure DNS:
-```cmd
+
+Confirm the connection profile and device. The following examples assume
+the profile is `enp2s0`.
+
+### 2.2 Configure DNS
+
+``` bash
 sudo nmcli connection modify enp2s0 ipv4.dns "8.8.8.8 1.1.1.1"
-
 sudo nmcli connection modify enp2s0 ipv4.ignore-auto-dns yes
-
 sudo nmcli connection up enp2s0
 ```
-Validate:
-```cmd
+
+If your connection profile has a different name, substitute it in the
+commands.
+
+### 2.3 Validate DNS
+
+``` bash
 cat /etc/resolv.conf
-
 nmcli device show enp2s0 | grep IP4.DNS
-
 getent hosts registry-1.docker.io
-
 getent hosts github.com
 ```
-DNS resolution should return IP addresses for both Docker Hub and GitHub.
 
-**Phase 2 – Install Docker Engine**
-Install prerequisites:
-```cmd
+**Expected result:** DNS lookup returns one or more IP addresses for
+Docker Hub and GitHub.
+
+------------------------------------------------------------------------
+
+## 3. Phase 2 -- Install Docker Engine and Compose
+
+Run on `rk01`.
+
+### 3.1 Update the operating system and install prerequisites
+
+``` bash
 sudo dnf update -y
 
 sudo dnf install -y \
@@ -46,17 +106,23 @@ sudo dnf install -y \
   git \
   vim \
   nano \
+  iptables \
+  openssl \
   openssh-clients \
   python3 \
   python3-pip
 ```
-Add Docker repository:
-```cmd
+
+### 3.2 Add the official Docker repository
+
+``` bash
 sudo dnf config-manager \
   --add-repo https://download.docker.com/linux/centos/docker-ce.repo
 ```
-Install Docker Engine and Compose:
-```cmd
+
+### 3.3 Install Docker Engine and Compose plugin
+
+``` bash
 sudo dnf install -y \
   docker-ce \
   docker-ce-cli \
@@ -64,335 +130,337 @@ sudo dnf install -y \
   docker-buildx-plugin \
   docker-compose-plugin
 ```
-Enable Docker:
-```cmd
+
+### 3.4 Enable and start Docker
+
+``` bash
 sudo systemctl enable --now docker
 ```
-Verify:
-```cmd
-sudo systemctl status docker
 
+### 3.5 Validate Docker
+
+``` bash
+sudo systemctl --no-pager --full status docker
 sudo docker version
-
 sudo docker compose version
-
 sudo docker info
 ```
-Test Docker:
-```cmd
+
+Run a test container:
+
+``` bash
 sudo docker run --rm hello-world
 ```
-**Phase 3 – Configure Ansible Automation Account and SSH Authentication**
 
-Overview
+**Expected result:** Docker prints its successful test message and
+exits.
 
-We will configure a dedicated ansible Linux account for SSH-based automation between the Semaphore server and managed Linux servers.
+------------------------------------------------------------------------
 
-The configuration involves:
+## 4. Phase 3 -- Create the Ansible automation account and configure SSH
 
-1. Creating a dedicated Ansible account on the automation server.
-2. Generating a dedicated SSH key pair.
-3. Creating the Ansible account on each managed Linux server.
-4. Installing the SSH public key on managed servers.
-5. Configuring passwordless sudo for automation.
-6. Testing SSH connectivity and remote privilege escalation.
+Use a dedicated, non-root account named `ansible` on both the automation
+server and each managed Linux server.
 
-**Environment**
-|Component|Hostname|IP Address|
-|:-|:-|:-|
-|Automation server|rk01|xxx.xxx.xxx.xxx|
-|Managed server|k3s01|xxx.xxx.xxx.xxx|
-|Automation account|ansible| |
-|SSH authentication|ED25519 key| |
+### 4.1 Create the account on `rk01`
 
-**Create Ansible account on the automation server**
+Run on the automation server:
 
-Run these commands on rk01 server.
-```
-sudo useradd -m -s /bin/bash ansible
-```
-
-Set an initial password:
-```
+``` bash
+sudo useradd --create-home --shell /bin/bash ansible
 sudo passwd ansible
 ```
 
-The password is used initially to facilitate SSH public-key installation if required. SSH key authentication will be used for subsequent connections.
+The password is only needed if you use password-based access during
+initial key installation. Subsequent automation will use SSH public-key
+authentication.
 
-**Create the SSH directory**
-```
-sudo install -d -m 700 \
-  -o ansible -g ansible \
-  /home/ansible/.ssh
-```
+Create the SSH directory:
 
-**Configure sudo permissions**
-Open the sudoers configuration:
-```
-sudo visudo -f /etc/sudoers.d/ansible
+``` bash
+sudo install -d -m 700 -o ansible -g ansible /home/ansible/.ssh
 ```
 
-Add the following:
-```
-ansible ALL=(ALL) NOPASSWD: ALL
-```
+### 4.2 Configure sudo on `rk01`
 
-This allows the Ansible account to execute commands with root privileges without an interactive sudo password prompt.
+Create a dedicated sudoers file:
 
-Set the correct permissions:
-```
-sudo chmod 440 /etc/sudoers.d/ansible
-```
-
-Validate the configuration:
-```
-sudo visudo -cf /etc/sudoers.d/ansible
-```
-
-Verify the account:
-```
-id ansible
-```
-
-**Generate SSH key pair**
-
-Generate a dedicated SSH key pair for Ansible automation.
-
-The key must be generated as the ansible account, not as root.
-
-**Switch to the Ansible account**
-```
-sudo -iu ansible
-```
-
-**Generate an ED25519 SSH key pair**
-```
-ssh-keygen -t ed25519 \
-  -f ~/.ssh/id_ed25519 \
-  -C "ansible@semaphore"
-```
-
-When prompted for a passphrase, you can leave it empty for this homelab environment.
-
-**Security consideration:** An unencrypted private key is convenient for unattended automation but must be protected carefully. For production, consider using an encrypted key with an appropriate credential-management or SSH agent solution.
-
-**Verify the generated keys**
-```
-ls -la ~/.ssh/
-```
-
-Expected directory structure:
-```
-/home/ansible/.ssh/
-├── id_ed25519
-└── id_ed25519.pub
-```
-
-Verify the public key fingerprint:
-```
-ssh-keygen -lf ~/.ssh/id_ed25519.pub
-```
-
-The two files serve different purposes:
-|File|Purpose|
-|:-|:-|
-|id_ed25519|Private key – retained on the automation server and imported into Semaphore|
-|id_ed25519.pub|Public key – installed on managed Linux servers|
-
-**Important:** Never distribute or copy the private key to managed servers.
-
-**Create Ansible account on k3s01**
-
-Next, configure the managed Linux server.
-
-Connect to k3s01 using your existing administrative account:
-```
-ssh sysadmin@xxx.xxx.xxx.xxx
-```
-
-**Create the Ansible account**
-```
-sudo useradd -m -s /bin/bash ansible
-```
-
-Set an initial password:
-```
-sudo passwd ansible
-```
-
-**Create the SSH directory**
-```
-sudo install -d -m 700 \
-  -o ansible -g ansible \
-  /home/ansible/.ssh
-```
-
-**Configure sudo permissions**
-
-Open the sudoers configuration:
-```
+``` bash
 sudo visudo -f /etc/sudoers.d/ansible
 ```
 
 Add:
-```
+
+``` text
 ansible ALL=(ALL) NOPASSWD: ALL
 ```
 
-Set the correct permissions:
-```
+Set permissions and validate:
+
+``` bash
 sudo chmod 440 /etc/sudoers.d/ansible
-```
-
-Validate the sudoers configuration:
-```
 sudo visudo -cf /etc/sudoers.d/ansible
+sudo id ansible
+sudo sudo -l -U ansible
 ```
 
-Verify the account and sudo privileges:
-```
-id ansible
+> `NOPASSWD: ALL` gives the automation account unrestricted root-level
+> privilege escalation. This is convenient for a controlled homelab, but
+> is broader than recommended for production. Restrict permitted
+> commands and privileges in a production environment.
 
-sudo -l -U ansible
-```
+### 4.3 Generate an ED25519 key pair on `rk01`
 
-At this point, both the automation server and k3s01 have a dedicated ansible account.
+Switch to the automation account:
 
-**Install SSH public key on k3s01**
-Return to the automation server.
-
-**Switch to the Ansible account**
-```
+``` bash
 sudo -iu ansible
 ```
 
-**Copy the public key to k3s01**
+Generate the key pair:
 
-Execute:
-```
-ssh-copy-id -i ~/.ssh/id_ed25519.pub \
-  ansible@xxx.xxx.xxx.xxx
+``` bash
+ssh-keygen -t ed25519 \
+  -f ~/.ssh/id_ed25519 \
+  -C "ansible@rk01"
 ```
 
-When prompted, enter the initial password configured for the ansible account on k3s01.
+For an unattended homelab workflow, you may leave the passphrase empty.
+An unencrypted private key must be protected carefully. For production,
+use an approved secret-management or SSH-agent approach.
 
-The command automatically installs the public key into:
+Verify the files and fingerprint:
+
+``` bash
+ls -la ~/.ssh/
+ssh-keygen -lf ~/.ssh/id_ed25519.pub
 ```
+
+The key pair consists of:
+
+  -----------------------------------------------------------------------
+  File                                Purpose
+  ----------------------------------- -----------------------------------
+  `id_ed25519`                        Private key; keep on the automation
+                                      server and import its contents into
+                                      Semaphore
+
+  `id_ed25519.pub`                    Public key; install on each managed
+                                      host
+  -----------------------------------------------------------------------
+
+**Never copy the private key to a managed server or commit it to
+GitHub.**
+
+Exit the `ansible` shell when finished:
+
+``` bash
+exit
+```
+
+### 4.4 Create the account on the managed server `k3s01`
+
+Connect using an existing administrative account:
+
+``` bash
+ssh sysadmin@<K3S01_IP>
+```
+
+Create the account:
+
+``` bash
+sudo useradd --create-home --shell /bin/bash ansible
+sudo passwd ansible
+sudo install -d -m 700 -o ansible -g ansible /home/ansible/.ssh
+```
+
+Configure sudo:
+
+``` bash
+sudo visudo -f /etc/sudoers.d/ansible
+```
+
+Add:
+
+``` text
+ansible ALL=(ALL) NOPASSWD: ALL
+```
+
+Set permissions and validate:
+
+``` bash
+sudo chmod 440 /etc/sudoers.d/ansible
+sudo visudo -cf /etc/sudoers.d/ansible
+sudo id ansible
+sudo sudo -l -U ansible
+```
+
+### 4.5 Install the public key on `k3s01`
+
+Return to `rk01` and switch to the automation account:
+
+``` bash
+sudo -iu ansible
+```
+
+Copy the public key to the managed host:
+
+``` bash
+ssh-copy-id -i ~/.ssh/id_ed25519.pub ansible@<K3S01_IP>
+```
+
+Enter the initial password for the `ansible` account on `k3s01` when
+prompted.
+
+The public key should be added to:
+
+``` text
 /home/ansible/.ssh/authorized_keys
 ```
 
-Expected confirmation:
-```
-Number of key(s) added: 1
-```
+If permissions need correction, run on `k3s01` using an administrative
+account:
 
-**Verify SSH key permissions on k3s01**
-
-If necessary, connect using your administrative account and verify:
-```
+``` bash
 sudo chown -R ansible:ansible /home/ansible/.ssh
-
 sudo chmod 700 /home/ansible/.ssh
-
 sudo chmod 600 /home/ansible/.ssh/authorized_keys
 ```
 
-**Test passwordless SSH authentication**
+### 4.6 Test SSH and sudo
 
-Return to the automation server and ensure you are operating as the ansible account.
+From `rk01`, while operating as the `ansible` account:
 
-**Test SSH connectivity**
+``` bash
+ssh ansible@<K3S01_IP>
 ```
-ssh ansible@xxx.xxx.xxx.xxx
-```
 
-Expected result:
+The connection should succeed without asking for the account password if
+the key was installed correctly.
 
-You should be able to log in to k3s01 without entering the account password.
+On `k3s01`, run:
 
-**Test sudo privilege escalation**
-
-Once connected to k3s01, execute:
-```
+``` bash
+whoami
 sudo whoami
 ```
 
 Expected output:
-```
+
+``` text
+ansible
 root
 ```
 
-This confirms that the Ansible account can execute privileged commands without an interactive sudo password prompt.
-
 Exit the SSH session:
-```
+
+``` bash
 exit
 ```
 
-**Test remote command execution**
+Run a non-interactive remote test from `rk01`:
 
-Back on the automation server, execute:
-```
-ssh ansible@k3s01 \
+``` bash
+ssh ansible@<K3S01_IP> \
   "hostname && whoami && sudo whoami"
 ```
 
 Expected output:
-```
+
+``` text
 k3s01
 ansible
 root
 ```
 
-This confirms:
-SSH key-based authentication is working.
-The remote session runs under the ansible account.
-Passwordless sudo privilege escalation is working.
-Remote command execution is successful.
+This confirms SSH key authentication, the remote account identity and
+passwordless sudo.
 
-**Phase 4 – Deploy Semaphore with SQLite**
-Create deployment directory:
-```
-sudo mkdir -p /opt/semaphore
+------------------------------------------------------------------------
 
-sudo chown "$USER":"$USER" /opt/semaphore
+## 5. Phase 4 -- Deploy Semaphore UI with SQLite
 
+Run on `rk01`.
+
+### 5.1 Create the persistent application directory
+
+``` bash
+sudo mkdir -p /opt/semaphore/data
+sudo chown -R "$USER":"$USER" /opt/semaphore
 cd /opt/semaphore
 ```
 
-Generate a secure administrator password and encryption key:
-```
-SEMAPHORE_ADMIN_PASSWORD=$(openssl rand -base64 24)
-SEMAPHORE_ACCESS_KEY_ENCRYPTION=$(head -c32 /dev/urandom | base64)
+The Compose file will bind-mount `/opt/semaphore/data` into the
+container at `/var/lib/semaphore`. This keeps the SQLite data on the
+host when the container is recreated.
+
+### 5.2 Optional: allow the administration account to run Docker without sudo
+
+``` bash
+sudo usermod -aG docker "$USER"
 ```
 
-Create the .env file:
+Refresh the group membership by logging out and back in, or start a new
+shell with:
+
+``` bash
+newgrp docker
 ```
-cat > .env <<EOF
+
+Verify:
+
+``` bash
+id
+docker ps
+```
+
+> Membership in the `docker` group effectively grants root-level control
+> of the host. Use it only for trusted administrators. Otherwise,
+> continue to run Docker commands with `sudo`.
+
+### 5.3 Generate Semaphore secrets
+
+Generate an administrator password and a 32-byte access-key encryption
+secret:
+
+``` bash
+SEMAPHORE_ADMIN_PASSWORD="$(openssl rand -base64 24)"
+SEMAPHORE_ACCESS_KEY_ENCRYPTION="$(head -c 32 /dev/urandom | base64)"
+```
+
+Create the `.env` file:
+
+``` bash
+cat > /opt/semaphore/.env <<EOF
 SEMAPHORE_ADMIN_PASSWORD=${SEMAPHORE_ADMIN_PASSWORD}
 SEMAPHORE_ACCESS_KEY_ENCRYPTION=${SEMAPHORE_ACCESS_KEY_ENCRYPTION}
 EOF
 ```
 
-Secure the file:
-```
-chmod 600 .env
+Protect the file:
+
+``` bash
+chmod 600 /opt/semaphore/.env
 ```
 
-Display the generated admin password so you can save it:
-```
-cat .env
-```
-Keep these credentials somewhere secure.
+Display the initial credentials so you can store them securely:
 
-Create Docker Compose configuration:
-```
-vim compose.yaml
+``` bash
+cat /opt/semaphore/.env
 ```
 
-Paste:
+Record the administrator password in a secure password manager. Do not
+commit `.env` to Git.
+
+### 5.4 Create the Docker Compose file
+
+``` bash
+vim /opt/semaphore/compose.yaml
 ```
 
+Use this configuration:
+
+``` yaml
 services:
   semaphore:
     image: semaphoreui/semaphore:latest
@@ -404,7 +472,7 @@ services:
       - "3000:3000"
 
     volumes:
-      - semaphore-data:/var/lib/semaphore
+      - ./data:/var/lib/semaphore
 
     environment:
       SEMAPHORE_DB_DIALECT: sqlite
@@ -417,261 +485,262 @@ services:
       SEMAPHORE_ADMIN_EMAIL: admin@localhost
 
       SEMAPHORE_ACCESS_KEY_ENCRYPTION: ${SEMAPHORE_ACCESS_KEY_ENCRYPTION}
-
-volumes:
-  semaphore-data:
 ```
 
-The persistent Docker volume protects SQLite data when the container is recreated.
+The SQLite configuration and `/var/lib/semaphore` volume follow the
+official Semaphore Docker installation example. The host bind mount
+makes that data persistent under `/opt/semaphore/data`. See the
+[official Docker installation
+guide](https://semaphoreui.com/docs/admin-guide/installation/docker).
 
-Deploy:
-```
+### 5.5 Validate and start Semaphore
+
+Check the Compose configuration:
+
+``` bash
 cd /opt/semaphore
+docker compose config
+```
 
+Pull the image and start the service:
+
+``` bash
 docker compose pull
-
 docker compose up -d
 ```
 
-Check deployment:
-```
+### 5.6 Validate the deployment
+
+``` bash
 docker compose ps
-
 docker compose logs --tail=100 semaphore
-
 docker inspect semaphore --format '{{.State.Status}}'
 ```
 
-Test HTTP:
-```
+Check the HTTP endpoint:
+
+``` bash
 curl -I http://localhost:3000
 ```
 
-Open Semaphore:
-**http://SERVER-IP:3000**
+A successful HTTP response confirms that the web service is responding.
+Then open:
 
-Login:
-| Field     | Value               |
-| :-------- | :------------------ |
-| Username  | admin               |
-| Password  | Your .env password  |
-| Database  | SQLite              |
-
-On the Rocky Linux server, check whether Ansible is installed inside the Semaphore container:
+``` text
+http://<RK01_IP>:3000
 ```
-docker exec -it semaphore ansible --version
-```
-If Ansible is missing, install it in a custom container image rather than modifying the running container.
-Important: Ansible must be available inside the container
 
-Semaphore is the UI; Ansible is the execution engine. The official getting-started guide requires Git and Ansible to be available on the execution host or runner.
+Log in with:
 
-First, check your container:
-```
+  -----------------------------------------------------------------------
+  Field                               Value
+  ----------------------------------- -----------------------------------
+  Username                            `admin`
+
+  Password                            Value of `SEMAPHORE_ADMIN_PASSWORD`
+                                      in `/opt/semaphore/.env`
+
+  Database                            SQLite
+  -----------------------------------------------------------------------
+
+### 5.7 Verify Ansible and Git inside the container
+
+The official Semaphore Docker image includes Ansible tooling. Verify the
+actual running image:
+
+``` bash
 docker exec semaphore ansible --version
 docker exec semaphore ansible-playbook --version
 docker exec semaphore git --version
 ```
-If Ansible is missing, let me know the output. We should build a custom Semaphore image with Ansible installed so it survives container recreation and upgrades.
 
-**Phase 5 – Configure firewall**
-If you are using firewalld, allow Semaphore access from your trusted LAN.
+If a command is unavailable, inspect the image and logs before changing
+anything. Prefer a documented custom image or the official dependency
+mechanism over manually modifying a running container. Semaphore's
+Docker documentation describes mounting a `requirements.txt` file for
+additional Python packages.
+
+------------------------------------------------------------------------
+
+## 6. Phase 5 -- Configure firewall access
+
+If `firewalld` is active, allow access to Semaphore from the trusted
+LAN.
+
+Check firewall status:
+
+``` bash
+sudo systemctl is-active firewalld
+sudo firewall-cmd --get-active-zones
 ```
+
+For a simple homelab LAN rule:
+
+``` bash
 sudo firewall-cmd --permanent --add-port=3000/tcp
-
 sudo firewall-cmd --reload
-
 sudo firewall-cmd --list-ports
 ```
-For a homelab, this is convenient. For a shared or production network, restrict access to trusted source addresses instead of exposing port 3000 to every network.
 
-**Phase 6 - Prepare for Semaphore integration**
-The Linux automation account and SSH authentication have now been configured. The next step is to integrate the SSH private key with Semaphore so that it can authenticate with and manage remote Linux servers.
+If the server is on a shared or production network, restrict access to
+trusted source addresses rather than opening port 3000 to every source.
 
-**1. Locate the SSH private key**
+Do not expose the Semaphore web interface directly to the public
+internet. Use an appropriately secured reverse proxy with TLS if remote
+access is required.
 
-On the automation server, the SSH key pair generated for the ansible account is located at:
+------------------------------------------------------------------------
 
-Private key:
-```
+## 7. Phase 6 -- Configure Semaphore and GitHub
+
+### 7.1 Create a Semaphore project
+
+Log in to the Semaphore web interface.
+
+Navigate to **Projects → New Project**.
+
+Create:
+
+  Setting        Value
+  -------------- -----------------------------
+  Project name   `Infrastructure Management`
+
+The project contains the resources used by its automation tasks,
+including repositories, inventories, key store entries and task
+templates.
+
+### 7.2 Add the SSH private key to Semaphore
+
+The key pair was generated under:
+
+``` text
 /home/ansible/.ssh/id_ed25519
-```
-
-Public key:
-```
 /home/ansible/.ssh/id_ed25519.pub
 ```
 
-The private key will be imported into Semaphore, while the corresponding public key must be installed in the authorized_keys file of the remote Linux accounts that Semaphore will manage.
+The private key is imported into Semaphore. The public key must already
+be present in the `authorized_keys` file of the matching remote
+`ansible` account.
 
-**2. Configure Semaphore credentials**
+On `rk01`, display the private key as the `ansible` account:
 
-Log in to the Semaphore web interface.
-
-Navigate to:
-
-**Key Store → New Key**
-
-Configure the SSH credential:
-|Setting|Value|
-|:-|:-|
-|Name|ansible-ssh-key|
-|Type|SSH|
-|Username|ansible|
-|Private key|Contents of id_ed25519|
-|Passphrase|Leave empty if no passphrase was configured|
-
-To obtain the private key contents, run the following command on the automation server:
+``` bash
+sudo -u ansible cat /home/ansible/.ssh/id_ed25519
 ```
-sudo cat /home/ansible/.ssh/id_ed25519
 
+Copy the complete output, including the BEGIN and END lines. Do not
+share it in chat, GitHub, tickets or other untrusted locations.
+
+In Semaphore, open the project and navigate to **Key Store → New Key**.
+
+Create the SSH key:
+
+  Setting       Value
+  ------------- --------------------------------------------------
+  Name          `ansible-ssh-key`
+  Type          SSH
+  Username      `ansible`
+  Private key   Complete contents of `id_ed25519`
+  Passphrase    Leave blank only if no passphrase was configured
+
+Save the key.
+
+> The key's username must match the remote account that owns the
+> corresponding public key. Semaphore uses this stored credential when
+> it connects to managed hosts.
+
+### 7.3 Create or prepare the GitHub repository
+
+Use a dedicated repository for your infrastructure automation, for
+example:
+
+``` text
+https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git
 ```
-Copy the entire contents, including the BEGIN and END lines, and paste them into the Private Key field.
 
-Save the credential.
+Recommended repository layout:
 
-**Important:** Semaphore runs inside its own Docker container. It uses the SSH credentials configured through its web interface to authenticate with managed Linux servers. It does not automatically inherit the SSH identity of the ansible account on the automation server.
-
-The ansible account is used to generate and maintain the SSH key pair. Semaphore uses the imported private key independently when executing automation tasks.
-
-**Security considerations**
-
-For this controlled homelab environment, the configuration provides convenient SSH-based automation access. However, observe the following security practices:
-
-1. Dedicated automation account: Use a dedicated ansible account instead of root for remote automation.
-2. SSH authentication: Prefer SSH public-key authentication over password-based authentication.
-3. Private key protection: Restrict access to the private key and never expose it in Git repositories, scripts, or unauthorized locations.
-4. Sudo permissions: NOPASSWD: ALL grants unrestricted root-level privilege escalation. Consider limiting permitted commands in production environments.
-5. Network access: Restrict SSH access to authorized automation hosts wherever practical.
-6. Account consistency: Ensure that the required automation account exists on every managed Linux server and that its SSH public key is authorized.
-7. Key management: Establish a process for backing up, rotating, and revoking SSH keys when necessary.
-
-**3. Create Your First Semaphore Project**
-
-Log in to the Semaphore web interface.
-
-Navigate to the Projects section and select New Project.
-
-Configure the project as follows:
-
-|Setting|Value|
-|:-|:-|
-|Project Name|Infrastructure Management|
-
-Select **Create Project**.
-
-Once the project has been created, you should see the following main sections:
-
-    Task Templates
-    Repositories
-    Inventory
-    Key Store
-    Variable Groups
-    Workflows
-    Schedule
-
-These components provide the foundation for organizing and executing Ansible automation tasks through Semaphore.
-
-**4. Prepare a Git Repository**
-
-For initial testing, you can use the official Semaphore demo repository:
-
-https://github.com/semaphoreui/semaphore-demo
-
-Within your Semaphore project, navigate to:
-
-**Repositories → New Repository**
-
-Configure the repository as follows:
-
-|Setting|Value|
-|:-|:-|
-|Name|Homelab-Semaphore|
-|Git URL|https://github.com/syedbahrin/Homelab-Semaphore.git|
-|Branch|master|
-|Access Key|none|
-
-Save the repository configuration.
-
-For actual infrastructure management, I recommend creating a separate private Git repository to store your Ansible playbooks, inventories, and related automation files.
-
-This provides better control over version history, access permissions, and infrastructure configuration.
-
-**5. Configure SSH Credentials for Managed Rocky Linux Servers**
-
-The SSH credential created earlier can be used if the same private key and remote account are authorized on the managed servers.
-
-Alternatively, create a separate credential specifically for managing your Rocky Linux servers.
-
-Navigate to:
-
-**Key Store → New Key**
-
-Configure the following settings:
-|Setting|Value|
-|:-|:-|
-|Name|Rocky Linux SSH|
-|Type|SSH|
-|Username|ansible|
-|Private Key|Contents of the corresponding SSH private key|
-|Passphrase|none|
-
-Save the credential.
-
-**Important:** The corresponding public key must already be installed in the remote account's ~/.ssh/authorized_keys file on each managed Rocky Linux server.
-
-The SSH username configured in the credential must match the remote Linux account that owns the authorized public key.
-
-**6. Create an Ansible Inventory**
-
-An inventory defines the Linux servers that Ansible will manage.
-
-Navigate to:
-
-**Inventory → New Inventory**
-
-For this example, create a static inventory containing two Rocky Linux servers.
-
-**Inventory name:** Rocky Linux Servers
-
-**Inventory content:**
+``` text
+Homelab-Semaphore/
+├── inventory/
+│   └── rocky-linux.ini
+├── playbooks/
+│   └── test-connectivity.yml
+└── README.md
 ```
+
+Create a private repository if it will contain internal host details or
+infrastructure configuration.
+
+For a public HTTPS repository, no Git authentication key is normally
+required. For a private repository, configure a separate GitHub
+credential in Semaphore, such as an appropriately scoped token or deploy
+key. **Do not reuse the Linux SSH automation key as the GitHub
+credential.**
+
+### 7.4 Add the repository to Semaphore
+
+In the project, navigate to **Repositories → New Repository**.
+
+For a public repository:
+
+  --------------------------------------------------------------------------------------------------
+  Setting                             Value
+  ----------------------------------- --------------------------------------------------------------
+  Name                                `Homelab-Semaphore`
+
+  Git URL                             `https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git`
+
+  Branch                              `main`
+
+  Access key                          None, if the repository is public
+  --------------------------------------------------------------------------------------------------
+
+For a private repository, select the separate GitHub credential created
+for repository access.
+
+Save the repository and verify that Semaphore can retrieve it.
+
+### 7.5 Create an Ansible inventory
+
+Create `inventory/rocky-linux.ini` in the Git repository:
+
+``` ini
 [rocky_servers]
-k3s01 ansible_host=xxx.xxx.xxx.xxx
+k3s01 ansible_host=<K3S01_IP>
 
 [rocky_servers:vars]
-ansible_user=sysadmin
+ansible_user=ansible
 ansible_become=true
 ansible_python_interpreter=/usr/bin/python3
 ```
-Replace the example IP addresses with the actual addresses of your managed servers.
 
-Configure the inventory settings:
+Replace `<K3S01_IP>` with the managed host's actual IP address.
 
-|Setting|Value|
-|:-|:-|
-|Name|Rocky Linux Servers|
-|Type|Static|
-|User Credentials|Rocky Linux SSH|
+In Semaphore, navigate to **Inventory → New Inventory**.
+
+  Setting            Value
+  ------------------ -------------------------------
+  Name               `Rocky Linux Servers`
+  Type               Static
+  Inventory          Contents of `rocky-linux.ini`
+  User credentials   `ansible-ssh-key`
 
 Save the inventory.
 
-**Note:** Ensure that ansible_user matches the username configured in your SSH credential. If both are defined, keep them consistent to avoid authentication issues.
+The inventory's `ansible_user` and the SSH credential username must
+agree. `ansible_become=true` enables privilege escalation for tasks that
+need it.
 
-The ansible_become=true setting enables privilege escalation when required by your playbooks.
+### 7.6 Create the first connectivity playbook
 
-**7. Create Your First Ansible Playbook**
+Create `playbooks/test-connectivity.yml` in the Git repository:
 
-Now that the repository and inventory are configured, create a simple playbook to verify connectivity with the managed Rocky Linux servers.
-
-Inside your Git repository, create the following file:
-
-**Filename:** test-connectivity.yml
-```
+``` yaml
 ---
 - name: Test Rocky Linux connectivity
   hosts: rocky_servers
-  gather_facts: yes
+  gather_facts: true
 
   tasks:
     - name: Display hostname
@@ -692,60 +761,189 @@ Inside your Git repository, create the following file:
         var: server_uptime.stdout
 ```
 
-This playbook performs three basic checks:
+This playbook:
 
-1. Displays the hostname of each managed server.
-2. Retrieves and displays the operating system distribution and version.
-3. Executes the uptime command and displays the server uptime.
+1.  Connects to the hosts in `rocky_servers`.
+2.  Collects system facts.
+3.  Displays the inventory hostname.
+4.  Displays the operating system distribution and version.
+5.  Runs `uptime` and displays its output.
 
-The gather_facts: yes setting allows Ansible to collect system information before executing the tasks.
+`changed_when: false` ensures that the read-only uptime check is not
+reported as a configuration change.
 
-The changed_when: false setting ensures that the uptime check does not incorrectly report a configuration change.
+Commit and push the files to the `main` branch:
 
-Once the playbook is ready, commit and push it to your Git repository.
+``` bash
+git add inventory/rocky-linux.ini playbooks/test-connectivity.yml README.md
+git commit -m "Add Rocky Linux connectivity test"
+git push origin main
+```
 
-**8. Create a Semaphore Task Template**
+### 7.7 Create a Semaphore task template
 
-A Task Template defines how Semaphore executes an Ansible playbook using a selected repository, inventory, and credentials.
+In the project, navigate to **Task Templates → New Template**.
 
-Navigate to:
+Configure:
 
-**Task Templates → New Template**
-
-Configure the template as follows:
-
-|Setting|Value|
-|:-|:-|
-|Name|Test Rocky Connectivity|
-|Playbook|test-connectivity.yml|
-|Inventory|Rocky Linux Servers|
-|Repository|Semaphore Demo or your own repository|
-|Type|Ansible|
+  Setting      Value
+  ------------ -----------------------------------
+  Name         `Test Rocky Connectivity`
+  Type         Ansible
+  Repository   `Homelab-Semaphore`
+  Inventory    `Rocky Linux Servers`
+  Playbook     `playbooks/test-connectivity.yml`
 
 Save the template.
 
-Once created, select Run to execute the playbook.
+Select **Run** to execute the playbook.
 
-Semaphore will retrieve the playbook from the configured Git repository, connect to the managed Rocky Linux servers using the configured SSH credentials, and execute the Ansible tasks.
+### 7.8 Verify the task output
 
-**9. Verify the Automation Results**
+A successful run should show:
 
-After the task completes, review the execution output in the Semaphore interface.
+-   The managed host hostname (`k3s01`).
+-   The detected Rocky Linux distribution and version.
+-   The host uptime.
+-   A successful task status.
 
-You should see successful results showing:
+Successful execution confirms that:
 
-    The hostname of each managed Rocky Linux server.
-    The detected operating system distribution and version.
-    The current uptime of each server.
+1.  Semaphore can retrieve the GitHub repository.
+2.  The inventory identifies the managed server.
+3.  SSH public-key authentication works.
+4.  Ansible can connect to the remote Linux host.
+5.  Privilege escalation works where required.
+6.  The playbook executes successfully.
 
-If all tasks complete successfully, this confirms that:
+------------------------------------------------------------------------
 
-1. Semaphore can access the configured Git repository.
-2. The inventory correctly identifies the managed Linux servers.
-3. SSH public-key authentication is working.
-4. Ansible can establish connections to the remote servers.
-5. The initial Ansible playbook executes successfully.
+## 8. Troubleshooting checklist
 
-At this stage, your Semaphore environment is ready for basic Ansible automation.
+  --------------------------------------------------------------------------------
+  Symptom                             Checks
+  ----------------------------------- --------------------------------------------
+  Docker cannot resolve registry      Check DNS with
+                                      `getent hosts registry-1.docker.io`
 
-You can now proceed to develop additional playbooks for package management, system updates, user administration, service management, and other infrastructure automation tasks.
+  Docker service is stopped           `sudo systemctl status docker`
+
+  Semaphore container exits           `docker compose logs --tail=200 semaphore`
+
+  Semaphore web page is unavailable   Check `docker compose ps`, port 3000 and
+                                      firewall rules
+
+  SQLite data does not persist        Confirm `/opt/semaphore/data` is mounted at
+                                      `/var/lib/semaphore`
+
+  SSH reports `Permission denied`     Confirm the inventory user, Semaphore SSH
+                                      credential username, public key and file
+                                      permissions
+
+  SSH works manually but not in       Confirm the private key imported into
+  Semaphore                           Semaphore matches the public key on the
+                                      target
+
+  `sudo` prompts for a password       Validate `/etc/sudoers.d/ansible` with
+                                      `visudo -cf` and check `ansible_become=true`
+
+  Git repository cannot be cloned     Verify repository URL, branch and separate
+                                      GitHub credentials for private repositories
+
+  Ansible command is unavailable      Check `ansible --version` and
+                                      `ansible-playbook --version` inside the
+                                      Semaphore execution environment
+  --------------------------------------------------------------------------------
+
+Useful commands:
+
+``` bash
+# Docker and Semaphore
+sudo systemctl status docker
+cd /opt/semaphore
+docker compose ps
+docker compose logs --tail=100 semaphore
+docker exec semaphore ansible-playbook --version
+docker exec semaphore git --version
+
+# SSH from the automation server
+sudo -iu ansible
+ssh -v ansible@<K3S01_IP>
+ssh ansible@<K3S01_IP> "hostname && whoami && sudo whoami"
+
+# Sudo configuration on the managed host
+sudo visudo -cf /etc/sudoers.d/ansible
+sudo sudo -l -U ansible
+
+# Persistent data mount
+docker inspect semaphore --format '{{json .Mounts}}'
+```
+
+------------------------------------------------------------------------
+
+## 9. Operational and security recommendations
+
+1.  **Protect secrets:** Keep `.env`, private SSH keys and GitHub
+    credentials out of source control.
+2.  **Protect the Semaphore database:** Back up `/opt/semaphore/data`
+    regularly. Stop or quiesce the service before taking a simple
+    filesystem-level SQLite backup to avoid capturing an inconsistent
+    live database.
+3.  **Pin image versions:** After validating an upgrade, consider
+    replacing `latest` with a specific tested Semaphore image tag.
+4.  **Limit privilege:** `NOPASSWD: ALL` is acceptable only as a
+    deliberate homelab convenience. Apply least privilege in production.
+5.  **Protect the web interface:** Restrict port 3000 to trusted clients
+    and use TLS for shared or remote access.
+6.  **Separate credentials:** Use one credential for Linux SSH access
+    and a different credential for private GitHub repository access.
+7.  **Rotate keys:** Maintain a process for replacing and revoking SSH
+    keys.
+8.  **Keep execution tooling consistent:** Validate Ansible, collections
+    and Python dependencies in the same environment that runs Semaphore
+    tasks.
+9.  **Limit parallel jobs:** Semaphore tasks execute Ansible and other
+    automation processes; set a sensible project concurrency limit for a
+    small VM.
+
+------------------------------------------------------------------------
+
+## 10. Completion checklist
+
+-   [ ] DNS resolution works on `rk01`.
+-   [ ] Docker Engine and Docker Compose are installed.
+-   [ ] Docker `hello-world` test succeeds.
+-   [ ] `ansible` account exists on `rk01` and `k3s01`.
+-   [ ] ED25519 key pair is generated on `rk01`.
+-   [ ] Public key is installed on `k3s01`.
+-   [ ] SSH login works without account-password authentication.
+-   [ ] `sudo whoami` returns `root` on `k3s01`.
+-   [ ] Semaphore container is running.
+-   [ ] Semaphore data is persisted under `/opt/semaphore/data`.
+-   [ ] Semaphore web UI is reachable on port 3000 from the trusted LAN.
+-   [ ] Ansible and Git are available inside the Semaphore execution
+    environment.
+-   [ ] SSH private key is configured in Semaphore Key Store.
+-   [ ] GitHub repository is configured with the correct repository
+    credential.
+-   [ ] Inventory is configured with the correct host and SSH user.
+-   [ ] Connectivity playbook completes successfully.
+
+**End state:** Semaphore UI is running on `rk01` with SQLite-backed
+persistent storage. It retrieves Ansible playbooks from GitHub and
+manages `k3s01` over SSH as the dedicated `ansible` account, using sudo
+for privileged tasks.
+
+------------------------------------------------------------------------
+
+## Official references
+
+-   [Semaphore UI -- Docker
+    installation](https://semaphoreui.com/docs/admin-guide/installation/docker)
+-   [Semaphore UI --
+    Prerequisites](https://semaphoreui.com/docs/introduction/prerequisites)
+-   [Semaphore UI -- Getting
+    Started](https://semaphoreui.com/docs/getting-started)
+-   [Docker Engine installation on
+    CentOS](https://docs.docker.com/engine/install/centos/)
+-   [Ansible documentation](https://docs.ansible.com/)
