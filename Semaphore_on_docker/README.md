@@ -808,7 +808,7 @@ For a public repository:
 |Setting|Value|
 |:-|:-|
 |Name|Homelab-Semaphore|
-|URL or path|https://github.com/<GITHUB_USERNAME>/Homelab-Semaphore.git|
+|URL or path|https://github.com/syedbahrin/Homelab-Semaphore.git|
 |Branch/Tag|main|
 |Access key|None, if the repository is public|
   
