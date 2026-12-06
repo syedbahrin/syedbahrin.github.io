@@ -183,131 +183,16 @@ exits.
 
 ------------------------------------------------------------------------
 
-**Phase 3 – Configure Ansible Automation Account and SSH Authentication**
-
-Overview
-
-We will configure a dedicated ansible Linux account for SSH-based automation between the Semaphore server and managed Linux servers.
-
-The configuration involves:
-
-1. Creating a dedicated Ansible account on the automation server.
-2. Generating a dedicated SSH key pair.
-3. Creating the Ansible account on each managed Linux server.
-4. Installing the SSH public key on managed servers.
-5. Configuring passwordless sudo for automation.
-6. Testing SSH connectivity and remote privilege escalation.
-
-**Environment**
-|Component|Hostname|IP Address|
-|:-|:-|:-|
-|Automation server|rk01|xxx.xxx.xxx.xxx|
-|Managed server|k3s01|xxx.xxx.xxx.xxx|
-|Automation account|ansible| |
-|SSH authentication|ED25519 key| |
-
-**Create Ansible account on the automation server**
-
-Run these commands on **rk01** server.
-```
-sudo useradd -m -s /bin/bash ansible
-```
-
-Set an initial password:
-```
-sudo passwd ansible
-```
-
-The password is used initially to facilitate SSH public-key installation if required. SSH key authentication will be used for subsequent connections.
-
-**Create the SSH directory**
-```
-sudo install -d -m 700 \
-  -o ansible -g ansible \
-  /home/ansible/.ssh
-```
-
-**Configure sudo permissions**
-Open the sudoers configuration:
-```
-sudo visudo -f /etc/sudoers.d/ansible
-```
-
-Add the following:
-```
-ansible ALL=(ALL) NOPASSWD: ALL
-```
-
-This allows the Ansible account to execute commands with root privileges without an interactive sudo password prompt.
-
-Set the correct permissions:
-```
-sudo chmod 440 /etc/sudoers.d/ansible
-```
-
-Validate the configuration:
-```
-sudo visudo -cf /etc/sudoers.d/ansible
-```
-
-Verify the account:
-```
-id ansible
-```
-
-**Generate SSH key pair**
-
-Generate a dedicated SSH key pair for Ansible automation.
-
-The key must be generated as the ansible account, not as root.
-
-**Switch to the Ansible account**
-```
-sudo -iu ansible
-```
-
-**Generate an ED25519 SSH key pair**
-```
-ssh-keygen -t ed25519 \
-  -f ~/.ssh/id_ed25519 \
-  -C "ansible@semaphore"
-```
-
-When prompted for a passphrase, you can leave it empty for this homelab environment.
-
-**Security consideration:** An unencrypted private key is convenient for unattended automation but must be protected carefully. For production, consider using an encrypted key with an appropriate credential-management or SSH agent solution.
-
-**Verify the generated keys**
-```
-ls -la ~/.ssh/
-```
-
-Expected directory structure:
-```
-/home/ansible/.ssh/
-├── id_ed25519
-└── id_ed25519.pub
-```
-
-Verify the public key fingerprint:
-```
-ssh-keygen -lf ~/.ssh/id_ed25519.pub
-```
-
-The two files serve different purposes:
-|File|Purpose|
-|:-|:-|
-|id_ed25519|Private key – retained on the automation server and imported into Semaphore|
-|id_ed25519.pub|Public key – installed on managed Linux servers|
-
-**Important:** Never distribute or copy the private key to managed servers.
-
-------------------------------------------------------------------------
-
 ## 4. Phase 3 -- Create the Ansible automation account and configure SSH
 
 Use a dedicated, non-root account named `ansible` on both the automation
 server and each managed Linux server.
+
+**Environment**
+|Component|Hostname|IP Address|Automation account|SSH authentication|
+|:-|:-|:-|:-|:-|
+|Automation server|rk01|xxx.xxx.xxx.xxx|ansible|ED25519 key|
+|Managed server|k3s01|xxx.xxx.xxx.xxx|ansible|ED25519 key|
 
 ### 4.1 Create the account on `rk01`
 
@@ -515,6 +400,8 @@ root
 
 This confirms SSH key authentication, the remote account identity and
 passwordless sudo.
+
+**Important:** Never distribute or copy the private key to managed servers.
 
 ------------------------------------------------------------------------
 
