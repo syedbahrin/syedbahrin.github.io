@@ -282,6 +282,59 @@ kubectl get secret awx-admin-password \
 echo
 ```
 
+AWX login information:
+
+|Setting|Value|
+|:-|:-|
+|URL|http://<k3s101-ip>:30080|
+|Username|admin|
+|Password	|Retrieved from Kubernetes Secret|
+
+Log in to AWX and change the administrator password.
+8. Configure GitHub Integration
+
+GitHub integration allows AWX to synchronize Ansible playbooks, roles, and other automation content directly from GitHub repositories.
+
+There are two authentication methods:
+Option A: GitHub Personal Access Token (PAT)
+
+Recommended for private GitHub repositories when using HTTPS.
+
+Step 1. Generate GitHub PAT
+
+Navigate to:
+
+GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens.
+
+Create a token with the following permissions:
+|Permission|Access|
+|:-|:-|
+|Repository access|Selected repositories|
+|Contents|Read-only|
+|Metadata|Read-only|
+
+Step 2. Create GitHub credential in AWX
+
+Navigate to:
+
+Resources → Credentials → Add.
+
+Configure:
+
+|Field|Value|
+|:-|:-|
+|Name|GitHub PAT|
+|Organization|Default|
+|Credential Type|Source Control|
+|Username|GitHub username|
+|Password|GitHub PAT|
+
+Save the credential.
+Option B: SSH Deploy Key
+
+Alternatively, use an SSH deploy key for repository-level authentication.
+
+Generate an SSH key pair on a trusted administration machine:
 
 
 
