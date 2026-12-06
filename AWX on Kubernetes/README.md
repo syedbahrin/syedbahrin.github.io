@@ -291,6 +291,7 @@ AWX login information:
 |Password	|Retrieved from Kubernetes Secret|
 
 Log in to AWX and change the administrator password.
+
 8. Configure GitHub Integration
 
 GitHub integration allows AWX to synchronize Ansible playbooks, roles, and other automation content directly from GitHub repositories.
@@ -319,22 +320,7 @@ Navigate to:
 
 Resources → Credentials → Add.
 
-Configure:
-
-|Field|Value|
-|:-|:-|
-|Name|GitHub PAT|
-|Organization|Default|
-|Credential Type|Source Control|
-|Username|GitHub username|
-|Password|GitHub PAT|
-
-Save the credential.
-Option B: SSH Deploy Key
-
-Alternatively, use an SSH deploy key for repository-level authentication.
-
-Generate an SSH key pair on a trusted administration machine:
+## Pending
 
 
 
@@ -343,6 +329,7 @@ Generate an SSH key pair on a trusted administration machine:
 
 
 
+## Pending
 
 How to create Inventory in AWX
 
@@ -354,8 +341,6 @@ Create this group:<br>
 |:-|:-|
 |Name|rocky_servers|
 |Description|Rocky Linux servers|
-
-Save it.<br>
 
 Then open rocky_servers → Hosts → Add and select k3s201.<br>
 Your inventory should look like:<br>
