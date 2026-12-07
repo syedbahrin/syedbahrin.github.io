@@ -311,6 +311,300 @@ Wait for readiness:
 kubectl rollout status deployment/lgtm -n observability \
   --timeout=300s
 ```
+4.5 Access Grafana
+
+
+5. Configure telemetry ingestion for vm01
+
+Now we configure vm01 to send metrics, logs and traces to LGTM.
+
+The ingestion endpoints are:
+
+|Signal|Destination|
+|:-|:-|
+|OTLP gRPC|10.10.10.172:30317|
+|OTLP HTTP|10.10.10.172:30318|
+|Grafana|10.10.10.172:30030|
+
+Recommended Use OTLP HTTP for the initial setup because it is straightforward to configure.
+5.1 Install OpenTelemetry Collector on vm01
+
+The following example assumes vm01 is Rocky Linux / RHEL-based.
+```
+dnf install -y curl wget tar
+```
+
+Download the OpenTelemetry Collector Contrib binary from the official release repository:
+OpenTelemetry Collector releases 
+
+Install the binary as /usr/local/bin/otelcol-contrib and make it executable:
+```
+install -d /etc/otelcol-contrib
+
+# After downloading the Linux amd64 archive:
+tar -xzf otelcol-contrib_*.tar.gz
+
+install -m 0755 otelcol-contrib \
+  /usr/local/bin/otelcol-contrib
+```
+
+If vm01 uses ARM64, download the corresponding ARM64 archive instead.
+
+5.2 Configure the Collector
+
+Create the configuration directory:
+```
+mkdir -p /etc/otelcol-contrib
+```
+
+Create:
+```
+vi /etc/otelcol-contrib/config.yaml
+```
+
+```
+receivers:
+  hostmetrics:
+    collection_interval: 15s
+    scrapers:
+      cpu:
+      load:
+      memory:
+      disk:
+      filesystem:
+      network:
+      paging:
+      processes:
+
+  filelog:
+    include:
+      - /var/log/messages
+      - /var/log/secure
+      - /var/log/cron
+    exclude:
+      - /var/log/*.gz
+    start_at: end
+    include_file_path: true
+
+processors:
+  resourcedetection:
+    detectors: [system]
+    timeout: 5s
+    override: false
+
+  resource:
+    attributes:
+      - key: host.name
+        value: vm01
+        action: upsert
+      - key: deployment.environment
+        value: lab
+        action: upsert
+
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+
+exporters:
+  otlphttp:
+    endpoint: http://10.10.10.172:30318
+    compression: gzip
+    timeout: 10s
+
+  debug:
+    verbosity: basic
+
+service:
+  telemetry:
+    logs:
+      level: info
+
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      processors: [resourcedetection, resource, batch]
+      exporters: [otlphttp]
+
+    logs:
+      receivers: [filelog]
+      processors: [resourcedetection, resource, batch]
+      exporters: [otlphttp, debug]
+```
+
+This initial configuration collects:
+
+    CPU utilization.
+
+    Memory utilization.
+
+    Disk usage.
+
+    Filesystem utilization.
+
+    Network activity.
+
+    System load.
+
+    Process information.
+
+    System logs.
+
+It does not yet collect distributed application traces. Those require application instrumentation or another trace receiver.
+
+5.3 Create systemd service
+```
+cat > /etc/systemd/system/otelcol-contrib.service <<'EOF'
+[Unit]
+Description=OpenTelemetry Collector Contrib
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/otelcol-contrib \
+  --config=/etc/otelcol-contrib/config.yaml
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+```
+
+Enable and start:
+```
+systemctl daemon-reload
+
+systemctl enable --now otelcol-contrib
+
+systemctl status otelcol-contrib
+```
+
+Check logs:
+```
+journalctl -u otelcol-contrib -f
+```
+
+5.4 Check network connectivity
+
+From vm01:
+```
+curl -v http://10.10.10.172:30318/
+```
+
+An HTTP error such as 404 is acceptable for this simple connectivity test: it demonstrates that an HTTP service responded. It does not by itself prove successful telemetry ingestion.
+
+Check the K3s service:
+```
+kubectl get svc -n observability lgtm
+```
+
+And inspect the LGTM pod logs:
+```
+kubectl logs -n observability deployment/lgtm --tail=100
+```
+
+The Collector configuration follows the official receiver, processor, exporter and pipeline model. 
+
+6. Configure Grafana to observe vm01
+
+Open:
+Grafana on k3s201 
+
+Log in and check the following.
+6.1 Verify data sources
+
+The LGTM stack includes provisioned data sources for:
+
+    Prometheus – metrics
+
+    Loki – logs
+
+    Tempo – traces
+
+Open:
+
+Grafana → Connections → Data sources
+
+Check that these data sources are available.
+6.2 Query vm01 metrics
+
+Go to:
+
+Grafana → Explore → Prometheus
+
+Try these PromQL queries.
+
+CPU:
+```
+100 - (
+  avg by (host_name) (
+    rate(system_cpu_time_seconds_total{
+      state="idle",
+      host_name="vm01"
+    }[5m])
+  ) * 100
+)
+```
+
+Memory:
+```
+system_memory_usage_bytes{
+  host_name="vm01",
+  state="used"
+}
+```
+
+Disk:
+```
+system_filesystem_usage_bytes{
+  host_name="vm01"
+}
+```
+
+Network:
+```
+rate(system_network_io_bytes_total{
+  host_name="vm01"
+}[5m])
+```
+
+Metric names and attribute-to-label mappings can vary with Collector and backend versions. If a query returns no data, inspect available metrics in Explore and use the actual labels shown there.
+6.3 Query vm01 logs
+
+Go to:
+
+Grafana → Explore → Loki
+
+Try:
+```
+{host_name="vm01"}
+```
+
+Filter for errors:
+```
+{host_name="vm01"} |~ "(?i)error|failed|critical"
+```
+
+7. Enable application traces from vm01 (optional)
+
+If vm01 runs applications such as Java, Python, Node.js or .NET, configure them to send traces to LGTM.
+
+Set these environment variables for an application:
+```
+export OTEL_SERVICE_NAME=vm01-application
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://10.10.10.172:30318
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+```
+
+8. Create a vm01 monitoring dashboard
+
+I recommend a dashboard named:
+
+VM01 - Linux Server Monitoring
+
+Suggested panels:
+
 
 
 
