@@ -22,16 +22,36 @@ Prerequisites: A Linux server running a compatible RHEL/Fedora-based distributio
 
 SSH into k3s101 and update the operating system.
 ```
-sudo dnf update -y
+dnf update -y
 
-sudo dnf install -y \
+dnf install -y \
   curl \
-  git \
-  tar \
   wget \
+  tar \
+  git \
   vim \
-  ca-certificates
+  jq \
+  chrony \
+  iproute-tc \
+  iptables \
+  conntrack-tools \
+  socat \
+  ethtool \
+  kernel-modules-extra
 ```
+
+Disable swap:
+Run the following command to turn off all active swap devices and swap files on the node:
+```
+sudo swapoff -a
+```
+
+Prevent Swap After Reboot:
+Comment out or remove any swap entries in /etc/fstab so swap does not come back when the machine restarts:
+```
+sudo sed -i.bak '/\sswap\s/ s/^/#/' /etc/fstab
+```
+
 
 2. Install K3s
 
