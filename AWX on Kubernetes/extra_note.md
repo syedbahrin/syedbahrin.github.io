@@ -1,5 +1,22 @@
+Configure all four VMs
 
+Run these commands on each Rocky Linux VM:
+```
+sudo dnf update -y
 
+sudo dnf install -y \
+  vim \
+  curl \
+  wget \
+  git \
+  bind-utils \
+  bash-completion \
+  chrony \
+  tar \
+  unzip \
+  firewalld \
+  policycoreutils-python-utils
+```
 
 Run this command to append all four host entries to /etc/hosts cleanly without duplicates:
 ```
