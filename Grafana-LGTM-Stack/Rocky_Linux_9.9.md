@@ -305,33 +305,5 @@ check_service() {
 }
 ```
 Result:
-```
-check_service "Grafana" \
---format='{{.State.Health.Status}}'======="
-====================================
- Docker OTEL LGTM Health Check
-====================================
-[OK] Grafana
-     {
-  "database": "ok",
-  "version": "13.3.2",
-  "commit": "bd754986872f554d30a147ebd605a7fe15881a28"
-}
 
-[OK] Prometheus
-     Prometheus Server is Healthy.
 
-[OK] Loki
-     ready
-
-[OK] Tempo
-     ready
-
-[OK] Pyroscope
-     ready
-
-====================================
- Docker Container Health
-====================================
-healthy
-````
