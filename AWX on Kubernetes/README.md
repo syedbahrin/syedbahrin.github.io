@@ -176,7 +176,12 @@ resources:
 images:
   - name: quay.io/ansible/awx-operator
     newTag: 2.19.1
+  - name: gcr.io/kubebuilder/kube-rbac-proxy
+    newName: quay.io/brancz/kube-rbac-proxy
+    newTag: v0.15.0
 EOF
+
+kubectl apply -k .
 ```
 
 Deploy the AWX Operator:
