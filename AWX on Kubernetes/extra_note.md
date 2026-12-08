@@ -15,7 +15,7 @@ Deployment architecture
 |AWX projects storage|10Gi|
 |Storage provisioner|K3s Local Path|
 |AWX Web UI|NodePort 30080|
-|Git integration|GitHub PAT or SSH Deploy Key|
+|Git integration|GitHub PAT|
 
 Configure all four VMs (Rocky Linux 9.9)
 
