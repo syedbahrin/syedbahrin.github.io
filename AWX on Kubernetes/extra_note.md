@@ -1,4 +1,4 @@
-Configure all four VMs
+Configure all four VMs (Rocky Linux 9.9)
 
 Run these commands on each Rocky Linux VM:
 ```
