@@ -52,6 +52,18 @@ Comment out or remove any swap entries in /etc/fstab so swap does not come back 
 sudo sed -i.bak '/\sswap\s/ s/^/#/' /etc/fstab
 ```
 
+Configure networking
+
+Enable IP forwarding:
+```
+sudo tee /etc/sysctl.d/99-kubernetes.conf <<EOF
+net.ipv4.ip_forward = 1
+net.bridge.bridge-nf-call-iptables = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+EOF
+```
+
+sudo sysctl --system
 
 2. Install K3s
 
