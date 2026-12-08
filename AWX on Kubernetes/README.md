@@ -215,6 +215,7 @@ Create the AWX custom resource configuration.
 
 File: awx-instance.yaml
 ```
+cat <<'EOF' > awx-instance.yaml
 apiVersion: awx.ansible.com/v1beta1
 kind: AWX
 
@@ -238,6 +239,7 @@ spec:
   projects_storage_class: local-path
   projects_storage_size: 10Gi
   projects_storage_access_mode: ReadWriteOnce
+EOF
 ```
 
 Apply the AWX configuration:
