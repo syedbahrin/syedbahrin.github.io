@@ -287,11 +287,6 @@ Apply the AWX configuration:
 kubectl apply -f awx-instance.yaml
 ```
 
-Monitor the deployment:
-```
-kubectl get pods,svc,pvc -n awx -w
-```
-
 Alternatively, check the AWX deployment status:
 ```
 kubectl get awx -n awx
@@ -308,6 +303,30 @@ Both PostgreSQL and AWX projects storage should have their PVCs provisioned and 
 
 Important: Do not manually delete AWX-managed PVCs during deployment. The AWX Operator manages these resources.
 
+If firewalld is enabled, allow the NodePort:
+```
+sudo firewall-cmd --permanent \
+  --add-port=30080/tcp
+
+sudo firewall-cmd --reload
+```
+
+Verify the AWX service:
+```
+kubectl get svc -n awx
+```
+
+Retrieve Initial AWX Admin Password
+
+Retrieve the automatically generated administrator password:
+```
+kubectl get secret awx-admin-password \
+  -n awx \
+  -o jsonpath='{.data.password}' \
+  | base64 --decode
+
+echo
+```
 
 Check firewalld on Rocky Linux 9.9
 
@@ -352,5 +371,55 @@ kube-system   metrics-server-7ff696777f-6vb7r                   3m           24M
 kube-system   svclb-traefik-1307fc55-6wtjk                      0m           0Mi             
 kube-system   traefik-587fc9b5d6-srcm5                          1m           27Mi        
 ```
+
+Access AWX Web UI
+
+Once AWX Web and AWX Task are running, retrieve the server IP:
+```
+hostname -I
+```
+
+Access AWX from your workstation:
+```
+http://<k3s101-ip>:30080
+```
+
+AWX login information:
+
+|Setting|Value|
+|:-|:-|
+|URL|http://<k3s101-ip>:30080|
+|Username|admin|
+|Password	|Retrieved from Kubernetes Secret|
+
+Log in to AWX and change the administrator password.
+
+Configure GitHub Integration
+
+GitHub integration allows AWX to synchronize Ansible playbooks, roles, and other automation content directly from GitHub repositories.
+
+There are two authentication methods:
+Option A: GitHub Personal Access Token (PAT)
+
+Recommended for private GitHub repositories when using HTTPS.
+
+Generate GitHub PAT
+
+Navigate to:
+
+GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens.
+
+Create a token with the following permissions:
+|Permission|Access|
+|:-|:-|
+|Repository access|Selected repositories|
+|Contents|Read-only|
+|Metadata|Read-only|
+
+Create GitHub credential in AWX
+
+Navigate to:
+
+Resources → Credentials → Add.
 
 
