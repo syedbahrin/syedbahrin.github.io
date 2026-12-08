@@ -50,6 +50,25 @@ printf '%s\n' \
   done
 ```
 
+Configure networking
+
+Check your network interface:
+```
+ip addr
+ip route
+```
+
+Enable IP forwarding:
+```
+sudo tee /etc/sysctl.d/99-kubernetes.conf <<EOF
+net.ipv4.ip_forward = 1
+net.bridge.bridge-nf-call-iptables = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+EOF
+
+sudo sysctl --system
+```
+
 Check firewalld on Rocky Linux 9.9
 
 Run:
