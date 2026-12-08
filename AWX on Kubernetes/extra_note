@@ -24,13 +24,7 @@ getent hosts awx k3s101
 
 If you re-run the append command multiple times, it will add duplicate lines. To add entries only when the hostname is not already in /etc/hosts, use this idempotent version instead:
 ```
-printf '%s\n' \
-  '192.168.122.228 awx' \
-  '192.168.122.142 docker-otel-lgtm' \
-  '192.168.122.67 k3s101' \
-  '192.168.122.89 vm101' | while read -r ip host; do
-    grep -qw "$host" /etc/hosts || echo "$ip $host" | sudo tee -a /etc/hosts > /dev/null
-  done
+
 ```
 
 Check firewalld on Rocky Linux 9.9
