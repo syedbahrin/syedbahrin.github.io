@@ -20,7 +20,7 @@ Deployment architecture
 Prerequisites: A Linux server running a compatible RHEL/Fedora-based distribution, sudo privileges, internet connectivity, and a static IP address or DHCP reservation.
 1. Prepare k3s101
 
-SSH into k3s101 and update the operating system.
+SSH into k3s101 and update the operating system (Rocky Linux 10.3).
 ```
 dnf update -y
 
