@@ -164,6 +164,7 @@ cd ~/awx-deploy
 
 Create kustomization.yaml:
 ```
+cat <<'EOF' > kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -175,6 +176,7 @@ resources:
 images:
   - name: quay.io/ansible/awx-operator
     newTag: 2.19.1
+EOF
 ```
 
 Deploy the AWX Operator:
