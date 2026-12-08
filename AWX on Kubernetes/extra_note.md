@@ -1,3 +1,22 @@
+Deploy K3s and AWX on k3s101 with GitHub Integration
+
+This procedure deploys a single-node Kubernetes cluster using K3s and installs Ansible AWX through the official AWX Operator.
+
+The deployment uses K3s Local Path Provisioner for persistent storage, NodePort for web access, and GitHub credentials for Ansible project synchronization.
+Deployment architecture
+
+|Component|Configuration|
+|:-|:-|
+|Kubernetes|K3s single-node|
+|Hostname|k3s101|
+|Namespace|awx|
+|AWX Operator|Version 2.19.1|
+|PostgreSQL storage|10Gi|
+|AWX projects storage|10Gi|
+|Storage provisioner|K3s Local Path|
+|AWX Web UI|NodePort 30080|
+|Git integration|GitHub PAT or SSH Deploy Key|
+
 Configure all four VMs (Rocky Linux 9.9)
 
 Run these commands on each Rocky Linux VM:
@@ -69,6 +88,227 @@ EOF
 sudo sysctl --system
 ```
 
+Install K3s
+
+Install K3s using the official installation script.
+```
+curl -sfL https://get.k3s.io | sh -s - \
+  --write-kubeconfig-mode 640
+```
+
+Check the K3s service:
+```
+sudo systemctl status k3s
+```
+
+Check the K3s version:
+```
+sudo k3s --version
+```
+
+Configure kubectl
+
+For security, configure kubectl using the regular Linux user's home directory rather than exposing the Kubernetes configuration to all local users.
+```
+mkdir -p ~/.kube
+
+sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+
+sudo chown "$(id -u):$(id -g)" ~/.kube/config
+
+chmod 600 ~/.kube/config
+```
+
+Set the KUBECONFIG environment variable:
+```
+echo 'export KUBECONFIG=$HOME/.kube/config' \
+  >> ~/.bashrc
+
+source ~/.bashrc
+```
+
+Verify the Kubernetes cluster:
+```
+kubectl get nodes -o wide
+
+kubectl get pods -A
+```
+Expected result:
+
+    Node name: k3s101
+
+    Node status: Ready
+
+    K3s system pods: Running
+
+Prepare Namespace and Host Directories
+
+Create the AWX namespace:
+```
+kubectl create namespace awx
+```
+
+Create the host storage directories:
+```
+sudo mkdir -p /data/postgres-15
+sudo mkdir -p /data/projects
+```
+
+Set ownership for the projects directory:
+```
+sudo chown -R 1000:0 /data/projects
+```
+
+Verify:
+```
+ls -ld /data/postgres-15
+ls -ld /data/projects
+```
+
+Important storage consideration
+
+K3s Local Path Provisioner dynamically creates storage directories under:
+```
+/var/lib/rancher/k3s/storage
+```
+
+Creating /data/postgres-15 and /data/projects alone does not make Kubernetes use those directories.
+
+For this deployment, use the default local-path StorageClass. If you specifically require the /data directories, configure explicit PersistentVolumes and bind the corresponding PVCs to them instead.
+
+Check the default storage class:
+```
+kubectl get storageclass
+```
+
+Expected:
+```
+local-path (default)
+```
+
+Deploy AWX Operator via Kustomize
+
+The AWX Operator manages the deployment and lifecycle of AWX components on Kubernetes.
+
+Create the deployment directory:
+```
+mkdir -p ~/awx-deploy
+
+cd ~/awx-deploy
+```
+
+Create kustomization.yaml:
+```
+cat <<'EOF' > kustomization.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: awx
+
+resources:
+  - github.com/ansible/awx-operator/config/default?ref=2.19.1
+
+images:
+  - name: quay.io/ansible/awx-operator
+    newTag: 2.19.1
+  - name: gcr.io/kubebuilder/kube-rbac-proxy
+    newName: quay.io/brancz/kube-rbac-proxy
+    newTag: v0.15.0
+EOF
+
+kubectl apply -k .
+```
+
+Deploy the AWX Operator:
+```
+kubectl apply -k .
+```
+
+Wait for the operator deployment:
+```
+kubectl rollout status \
+  deployment/awx-operator-controller-manager \
+  -n awx \
+  --timeout=180s
+```
+
+Verify the operator:
+```
+kubectl get pods -n awx
+
+kubectl get deployments -n awx
+
+kubectl get crd awxs.awx.ansible.com
+```
+
+Expected result:
+
+    AWX Operator pod: Running
+
+    Operator deployment: Available
+
+    AWX CRD: Registered
+
+Create AWX Instance
+
+Create the AWX custom resource configuration.
+
+File: awx-instance.yaml
+```
+cat <<'EOF' > awx-instance.yaml
+apiVersion: awx.ansible.com/v1beta1
+kind: AWX
+
+metadata:
+  name: awx
+  namespace: awx
+
+spec:
+  # Expose AWX through NodePort
+  service_type: nodeport
+  nodeport_port: 30080
+
+  # PostgreSQL persistent storage
+  postgres_storage_class: local-path
+  postgres_storage_requirements:
+    requests:
+      storage: 10Gi
+
+  # AWX projects persistent storage
+  projects_persistence: true
+  projects_storage_class: local-path
+  projects_storage_size: 10Gi
+  projects_storage_access_mode: ReadWriteOnce
+EOF
+```
+
+Apply the AWX configuration:
+```
+kubectl apply -f awx-instance.yaml
+```
+
+Monitor the deployment:
+```
+kubectl get pods,svc,pvc -n awx -w
+```
+
+Alternatively, check the AWX deployment status:
+```
+kubectl get awx -n awx
+
+kubectl describe awx awx -n awx
+```
+
+Check persistent volume claims:
+```
+kubectl get pvc -n awx
+```
+
+Both PostgreSQL and AWX projects storage should have their PVCs provisioned and bound.
+
+Important: Do not manually delete AWX-managed PVCs during deployment. The AWX Operator manages these resources.
+
+
 Check firewalld on Rocky Linux 9.9
 
 Run:
@@ -83,9 +323,6 @@ sudo firewall-cmd --get-active-zones
 sudo firewall-cmd --list-all
 ```
 
-Apply the official K3s firewall requirements
-
-If firewalld is active, keep it enabled and apply the recommended K3s rules:
 ```
 sudo firewall-cmd --permanent --add-port=6443/tcp
 
@@ -96,21 +333,6 @@ sudo firewall-cmd --permanent --zone=trusted --add-source=10.43.0.0/16
 sudo firewall-cmd --reload
 ```
 
-Restart metrics-server
-```
-sudo /usr/local/bin/kubectl -n kube-system rollout restart deployment metrics-server
-```
-
-Wait a little, then check:
-```
-sudo /usr/local/bin/kubectl -n kube-system get pods
-```
-
-Verify metrics
-```
-sudo /usr/local/bin/kubectl top nodes
-```
-
 And:
 ```
 sudo /usr/local/bin/kubectl top pods -A
@@ -119,11 +341,16 @@ sudo /usr/local/bin/kubectl top pods -A
 You should eventually see CPU and memory usage for your awx node and its pods.
 ```
 NAMESPACE     NAME                                      CPU(cores)   MEMORY(bytes)   
-kube-system   coredns-b665f9f77-25tzn                   1m           14Mi            
-kube-system   local-path-provisioner-56c6584955-ccxgl   1m           12Mi            
-kube-system   metrics-server-686d969b89-6q2ts           3m           22Mi            
-kube-system   svclb-traefik-2adafb93-t2gwx              0m           0Mi             
-kube-system   traefik-587fc9b5d6-ndsjn                  1m           28Mi 
+NAMESPACE     NAME                                              CPU(cores)   MEMORY(bytes)   
+awx           awx-operator-controller-manager-8fb859587-pggjl   1m           47Mi            
+awx           awx-postgres-15-0                                 3m           59Mi            
+awx           awx-task-7777866-wl2lb                            13m          1249Mi          
+awx           awx-web-977667b5b-m6q8v                           5m           1248Mi          
+kube-system   coredns-b665f9f77-rl7ww                           1m           14Mi            
+kube-system   local-path-provisioner-56c6584955-fs9qj           1m           12Mi            
+kube-system   metrics-server-7ff696777f-6vb7r                   3m           24Mi            
+kube-system   svclb-traefik-1307fc55-6wtjk                      0m           0Mi             
+kube-system   traefik-587fc9b5d6-srcm5                          1m           27Mi        
 ```
 
 
