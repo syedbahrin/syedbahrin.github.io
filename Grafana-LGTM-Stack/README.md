@@ -335,13 +335,22 @@ dnf install -y curl wget tar
 ```
 
 Download the OpenTelemetry Collector Contrib binary from the official release repository:
+
 OpenTelemetry Collector releases 
+```
+sudo yum update
+
+sudo yum -y install wget systemctl
+
+wget https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_linux_amd64.rpm
+
+sudo rpm -ivh otelcol_0.166.0_linux_amd64.rpm
+```
 
 Install the binary as /usr/local/bin/otelcol-contrib and make it executable:
 ```
 install -d /etc/otelcol-contrib
 
-# After downloading the Linux amd64 archive:
 tar -xzf otelcol-contrib_*.tar.gz
 
 install -m 0755 otelcol-contrib \
