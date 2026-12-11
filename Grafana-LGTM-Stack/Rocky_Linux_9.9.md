@@ -215,6 +215,7 @@ docker logs -f docker-otel-lgtm
 ```
 
 Allow some time for the initial startup.
+
 10. Access Grafana
 
 Open your browser:
