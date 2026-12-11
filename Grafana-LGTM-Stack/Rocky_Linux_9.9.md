@@ -174,6 +174,7 @@ services:
 networks:
   otel-network:
     driver: bridge
+```
 
 This configuration:
 
