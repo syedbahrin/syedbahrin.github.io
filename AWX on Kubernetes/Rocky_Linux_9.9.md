@@ -24,17 +24,23 @@ Run these commands on each Rocky Linux VM:
 sudo dnf update -y
 
 sudo dnf install -y \
-  vim \
   curl \
   wget \
   git \
-  bind-utils \
+  vim \
+  nano \
   bash-completion \
-  chrony \
+  net-tools \
+  bind-utils \
+  iproute \
+  iputils \
   tar \
   unzip \
+  jq \
+  chrony \
   firewalld \
-  policycoreutils-python-utils
+  policycoreutils-python-utils \
+  container-selinux
 ```
 
 Run this command to append all four host entries to /etc/hosts cleanly without duplicates:
