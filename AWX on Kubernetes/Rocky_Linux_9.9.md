@@ -43,6 +43,16 @@ sudo dnf install -y \
   container-selinux
 ```
 
+Disable swap: Run the following command to turn off all active swap devices and swap files on the node:
+```
+sudo swapoff -a
+```
+
+Prevent Swap After Reboot: Comment out or remove any swap entries in /etc/fstab so swap does not come back when the machine restarts:
+```
+sudo sed -i.bak '/\sswap\s/ s/^/#/' /etc/fstab
+```
+
 Run this command to append all four host entries to /etc/hosts cleanly without duplicates:
 ```
 sudo tee -a /etc/hosts > /dev/null <<'EOF'
