@@ -52,6 +52,24 @@ Comment out or remove any swap entries in /etc/fstab so swap does not come back 
 sudo sed -i.bak '/\sswap\s/ s/^/#/' /etc/fstab
 ```
 
+Configure time synchronization
+Enable Chrony:
+```
+sudo systemctl enable --now chronyd
+```
+
+Verify:
+```
+chronyc tracking
+```
+
+Check time sources:
+```
+chronyc sources -v
+```
+
+Correct time synchronization is important for Kubernetes certificates, authentication and application logs.
+
 Configure networking
 
 Enable IP forwarding:
