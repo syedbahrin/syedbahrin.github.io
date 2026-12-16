@@ -432,10 +432,26 @@ Create a token with the following permissions:
 |Contents|Read-only|
 |Metadata|Read-only|
 
-Create GitHub credential in AWX
+### Configure GitHub credential in AWX
 
 Navigate to:
 
-Resources → Credentials → Add.
+Resources → Credentials → Add
 
+![Alt text](images/AWX-GitHub-Credentials.png)
 
+### Configure GitHub Project in AWX
+
+Navigate to:
+
+Resources → Projects → Add
+
+![Alt text](images/AWX-GitHub-Projects.png)
+
+### Synchronize the repository
+
+Navigate to:
+
+Resources → Projects → Select homelab → Click Sync → Open Jobs to monitor synchronization job
+
+![Alt text](images/AWX-GitHub-Projects-Output.png)
