@@ -404,7 +404,7 @@ AWX login information:
 
 |Setting|Value|
 |:-|:-|
-|URL|http://<k3s101-ip>:30080|
+|URL|http://192.168.122.228:30080|
 |Username|admin|
 |Password	|Retrieved from Kubernetes Secret|
 
