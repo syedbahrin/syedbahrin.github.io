@@ -1,4 +1,4 @@
-Deploy K3s and AWX on k3s101 with GitHub Integration
+Deploy AWX on awx (k3s) with GitHub Integration
 
 This procedure deploys a single-node Kubernetes cluster using K3s and installs Ansible AWX through the official AWX Operator.
 
@@ -8,7 +8,7 @@ Deployment architecture
 |Component|Configuration|
 |:-|:-|
 |Kubernetes|K3s single-node|
-|Hostname|k3s101|
+|Hostname|awx|
 |Namespace|awx|
 |AWX Operator|Version 2.19.1|
 |PostgreSQL storage|10Gi|
