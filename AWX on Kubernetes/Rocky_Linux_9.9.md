@@ -438,6 +438,15 @@ Navigate to:
 
 Resources → Credentials → Add
 
+|Field|Value|
+|:-|:-|
+|Name|GitHub-AWX|
+|Description|Homelab|
+|Organization|Default|
+|Credential Type| Source Control|
+|Username|AWX|
+|Password|Paste the generated password from GitHub|
+
 ![Alt text](images/AWX-GitHub-Credentials.png)
 
 ### Configure GitHub Project in AWX
