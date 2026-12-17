@@ -404,7 +404,7 @@ hostname -I
 
 Access AWX from your workstation:
 ```
-http://<k3s101-ip>:30080
+http://192.168.122.228:30080
 ```
 
 AWX login information:
@@ -417,7 +417,7 @@ AWX login information:
 
 Log in to AWX and change the administrator password.
 
-Configure GitHub Integration
+### Configure GitHub Integration
 
 GitHub integration allows AWX to synchronize Ansible playbooks, roles, and other automation content directly from GitHub repositories.
 
@@ -433,11 +433,16 @@ Navigate to:
 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens.
 
 Create a token with the following permissions:
-|Permission|Access|
+|Field|Value|
 |:-|:-|
-|Repository access|Selected repositories|
-|Contents|Read-only|
-|Metadata|Read-only|
+|Token name|AWX|
+|Decription||
+|resource Owner||
+|Expiration||
+|Repository access|Public repository|
+|Permission||
+
+![Alt text](images/AWX-GitHub-Projects.png)
 
 ### Configure GitHub credential in AWX
 
@@ -454,7 +459,7 @@ Resources → Credentials → Add
 |Username|AWX|
 |Password|Paste the generated password from GitHub|
 
-![Alt text](images/AWX-GitHub-Credentials.png)
+![Alt text](images/AWX-GitHub- New fine-grained personal access token.png)
 
 ### Configure GitHub Project in AWX
 
