@@ -459,7 +459,7 @@ Resources → Credentials → Add
 |Username|AWX|
 |Password|Paste the generated password from GitHub|
 
-![Alt text](images/AWX-GitHub-Projects.png)
+![Alt text](images/AWX-GitHub-Credentials.png)
 
 ### Configure GitHub Project in AWX
 
