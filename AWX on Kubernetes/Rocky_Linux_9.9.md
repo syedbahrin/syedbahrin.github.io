@@ -462,14 +462,6 @@ Navigate to:
 
 Resources → Projects → Add
 
-![Alt text](images/AWX-GitHub-Projects.png)
-
-### Synchronize the repository
-
-Navigate to:
-
-Resources → Projects → Select homelab → Click Sync → Open Jobs to monitor synchronization job
-
 |Field|Value|
 |:-|:-|
 |Name|homelab|
@@ -479,5 +471,13 @@ Resources → Projects → Select homelab → Click Sync → Open Jobs to monito
 |Source Control Branch/Tag/Commit|main|
 |Source Control URL|https://github.com/syedbahrin/homelab.git|
 |Source Credential|GitHub-AWX|
+
+![Alt text](images/AWX-GitHub-Projects.png)
+
+### Synchronize the repository
+
+Navigate to:
+
+Resources → Projects → Select homelab → Click Sync → Open Jobs to monitor synchronization job
 
 ![Alt text](images/AWX-GitHub-Projects-Output.png)
