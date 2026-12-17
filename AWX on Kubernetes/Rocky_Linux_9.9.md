@@ -470,4 +470,14 @@ Navigate to:
 
 Resources → Projects → Select homelab → Click Sync → Open Jobs to monitor synchronization job
 
+|Field|Value|
+|:-|:-|
+|Name|homelab|
+|Description|Homelab|
+|Organization|Default|
+|Execution Environment|AWX EE (latest)|
+|Source Control Branch/Tag/Commit|main|
+|Source Control URL|https://github.com/syedbahrin/homelab.git|
+|Source Credential|GitHub-AWX|
+
 ![Alt text](images/AWX-GitHub-Projects-Output.png)
