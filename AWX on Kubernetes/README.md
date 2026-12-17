@@ -377,7 +377,7 @@ sudo firewall-cmd --reload
 
 And:
 ```
-sudo /usr/local/bin/kubectl top pods -A
+kubectl top pods -A
 ```
 
 You should eventually see CPU and memory usage for your awx node and its pods.
