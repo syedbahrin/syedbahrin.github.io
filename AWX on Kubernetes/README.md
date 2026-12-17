@@ -473,6 +473,7 @@ Resources → Projects → Add
 |Description|Homelab|
 |Organization|Default|
 |Execution Environment|AWX EE (latest)|
+|Source Control Type|Git|
 |Source Control Branch/Tag/Commit|main|
 |Source Control URL|https://github.com/syedbahrin/homelab.git|
 |Source Credential|GitHub-AWX|
