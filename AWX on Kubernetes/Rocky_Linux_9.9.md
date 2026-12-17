@@ -19,6 +19,13 @@ Deployment architecture
 
 Configure all four VMs (Rocky Linux 9.9)
 
+|Hostname|IP|
+|:-|:-|
+|AWX|192.168.122.228|
+|docker-otel-lgtm|192.168.122.142|
+|k3s101|192.168.122.67|
+|vm101|192.168.122.89|
+
 Run these commands on each Rocky Linux VM:
 ```
 sudo dnf update -y
