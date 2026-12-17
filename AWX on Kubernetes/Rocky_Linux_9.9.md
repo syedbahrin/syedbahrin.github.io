@@ -442,7 +442,7 @@ Create a token with the following permissions:
 |Repository access|Public repository|
 |Permission||
 
-![Alt text](images/AWX-GitHub-Projects.png)
+![Alt text](images/AWX-GitHub-PAT.png)
 
 ### Configure GitHub credential in AWX
 
@@ -459,7 +459,7 @@ Resources → Credentials → Add
 |Username|AWX|
 |Password|Paste the generated password from GitHub|
 
-![Alt text](images/AWX-GitHub-PAT.png)
+![Alt text](images/AWX-GitHub-Projects.png)
 
 ### Configure GitHub Project in AWX
 
