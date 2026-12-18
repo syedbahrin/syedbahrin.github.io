@@ -532,7 +532,7 @@ Click on Hosts tab
 |:-|:-|
 |Name|vm1010|
 |Description|vm101 - Rocky Linux 9.9 managed host|
-|Variables|ansible_host: \ ansible_port|
+|Variables|ansible_host: <br> ansible_port|
 
 ![Alt text](images/AWX-GitHub-Creat-new-host.png)
 
