@@ -496,13 +496,25 @@ Resources → Inventories → Add → Add inventory
 
 ![Alt text](images/AWX-GitHub-Create-new-inventory.png)
 
-### To be continued
+### View newly created inventory
 
-Resources → Inventories →
+Navigate to:
+
+Resources → Inventories
+
+![Alt text](images/AWX-GitHub-Inventories.png)
+
+### View detail
+
+Navigate to:
+
+Resources → Inventories → homelab-Rocky-Linux-9
 
 ![Alt text](images/AWX-GitHub-Create-new-inventory-Details.png)
 
-Resources → Inventories →
+### View newly created inventory
+
+Resources → Hosts → Add
 
 ![Alt text](images/AWX-GitHub-Creat-new-host.png)
 
