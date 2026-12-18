@@ -514,6 +514,8 @@ Resources → Inventories
 
 Navigate to:
 
+Resources → Inventories → homelab-Rocky-Linux-9
+
 |Field|Value|
 |:-|:-|
 |Name|homelab-Rocky-Linux-9|
@@ -524,9 +526,6 @@ Navigate to:
 |Password| |
 |Privilege Escalation Method|sudo||
 |Privilege Escalation Username|root|
-
-
-Resources → Inventories → homelab-Rocky-Linux-9
 
 ![Alt text](images/AWX-GitHub-Create-new-inventory-Details.png)
 
@@ -541,4 +540,30 @@ Click on Hosts tab
 |Variables|ansible_host: 192.168.122.89 <br> ansible_port: 22 <br> ansible_user: ansible|
 
 ![Alt text](images/AWX-GitHub-Creat-new-host.png)
+
+### Create new template
+
+Resources → Templates → Add
+
+|Field|Value|
+|:-|:-|
+|Name|Linux-homelab|
+|Description||
+|Job Type|Run|
+|Inventory|homelab-Rocky-Linux-9|
+|Project|homelab|
+|Execution Environment||
+|Playbook|test-connectivity.yml|
+|Credential|homelab-Rocky-Linux-9|
+
+![Alt text](images/AWX-GitHub-Create-New-Job-Template.png)
+
+### View Jobs status
+
+Navigate to:
+
+Views → Jobs → 5 - Linux-homelab
+
+![Alt text](images/AWX-GitHub-Jobs-Linux-homelab.png)
+
 
