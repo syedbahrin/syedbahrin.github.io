@@ -527,6 +527,8 @@ Resources → Inventories → homelab-Rocky-Linux-9
 |Privilege Escalation Method|sudo||
 |Privilege Escalation Username|root|
 
+![Alt text](images/AWX-GitHub-Create-New-Credential.png)
+
 ![Alt text](images/AWX-GitHub-Create-new-inventory-Details.png)
 
 ### View newly created inventory
