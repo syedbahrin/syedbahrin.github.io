@@ -487,3 +487,22 @@ Navigate to:
 Resources → Projects → Select homelab → Click Sync → Open Jobs to monitor synchronization job
 
 ![Alt text](images/AWX-GitHub-Projects-Output.png)
+
+### Create host in inventory
+
+Navigate to:
+
+Resources → Inventories → Add → Add inventory
+
+![Alt text](images/AWX-GitHub-Create-new-inventory.png)
+
+### To be continued
+
+Resources → Inventories →
+
+![Alt text](images/AWX-GitHub-Create-new-inventory-Details.png)
+
+Resources → Inventories →
+
+![Alt text](images/AWX-GitHub-Creat-new-host.png)
+
