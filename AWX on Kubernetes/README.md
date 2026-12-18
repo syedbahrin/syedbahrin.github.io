@@ -486,9 +486,6 @@ Navigate to:
 
 Resources → Projects → Select homelab → Click Sync → Open Jobs to monitor synchronization job
 
-|Field|Value|
-|:-|:-|
-
 ![Alt text](images/AWX-GitHub-Projects-Output.png)
 
 ### Create host in inventory
@@ -499,6 +496,9 @@ Resources → Inventories → Add → Add inventory
 
 |Field|Value|
 |:-|:-|
+|Name|homelab-Rocky-Linux-9|
+|Description|Homelab - Rocky Linux 9|
+|Organization|Default|
 
 ![Alt text](images/AWX-GitHub-Create-new-inventory.png)
 
@@ -508,9 +508,6 @@ Navigate to:
 
 Resources → Inventories
 
-|Field|Value|
-|:-|:-|
-
 ![Alt text](images/AWX-GitHub-Inventories.png)
 
 ### View detail
@@ -519,6 +516,15 @@ Navigate to:
 
 |Field|Value|
 |:-|:-|
+|Name|homelab-Rocky-Linux-9|
+|Description|SSH credential for Rocky Linux 9.9|
+|Organization|Default|
+|Credential Type| Machine |
+|Username| ansible|
+|Password| |
+|Privilege Escalation Method|sudo||
+|Privilege Escalation Username|root|
+
 
 Resources → Inventories → homelab-Rocky-Linux-9
 
@@ -532,7 +538,7 @@ Click on Hosts tab
 |:-|:-|
 |Name|vm1010|
 |Description|vm101 - Rocky Linux 9.9 managed host|
-|Variables|ansible_host: <br> ansible_port|
+|Variables|ansible_host: 192.168.122.89 <br> ansible_port: 22 <br> ansible_user: ansible|
 
 ![Alt text](images/AWX-GitHub-Creat-new-host.png)
 
