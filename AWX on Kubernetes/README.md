@@ -1,6 +1,6 @@
-Deploy AWX on awx (k3s) with GitHub Integration
+## Deploy AWX on awx (k3s) with GitHub Integration
 
-This procedure deploys a single-node Kubernetes cluster using K3s and installs Ansible AWX through the official AWX Operator.
+### This procedure deploys a single-node Kubernetes cluster using K3s and installs Ansible AWX through the official AWX Operator.
 
 The deployment uses K3s Local Path Provisioner for persistent storage, NodePort for web access, and GitHub credentials for Ansible project synchronization.
 Deployment architecture
