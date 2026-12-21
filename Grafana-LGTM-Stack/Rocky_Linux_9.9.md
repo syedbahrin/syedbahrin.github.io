@@ -220,19 +220,18 @@ Allow some time for the initial startup.
 10. Access Grafana
 
 Open your browser:
-```
+
 |Field|Value|
 |:-|:-|
 |URL|http://192.168.122.142:3000|
 |Username|Password|
 |admin|admin|
-```
 
 Change the default password after the first login.
 11. Verify OpenTelemetry endpoints
 
 Your OTEL LGTM server will provide these endpoints:
-```
+
 |Service|Endpoint|
 |:-|:-|
 |Grafana|http://192.168.122.142:3000|
@@ -241,7 +240,6 @@ Your OTEL LGTM server will provide these endpoints:
 |Prometheus|http://192.168.122.142:9090|
 |Tempo|http://192.168.122.142:3200|
 |Pyroscope|http://192.168.122.142:4040|
-```
 
 For applications sending OpenTelemetry data, configure:
 ```
@@ -251,7 +249,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://192.168.122.142:4318
 ```
 
 12. Useful Docker management commands
-```
+
 |Operation|Command|
 |:-|:-|
 |Start|docker compose up -d|
@@ -262,7 +260,6 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://192.168.122.142:4318
 |Pull latest image|docker compose pull|
 |Upgrade deployment|docker compose up -d|
 |Container resource usage|docker stats|
-```
 
 Check running processes inside the container
 
