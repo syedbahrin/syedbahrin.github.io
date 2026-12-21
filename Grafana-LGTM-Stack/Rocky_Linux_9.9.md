@@ -224,8 +224,8 @@ Open your browser:
 |Field|Value|
 |:-|:-|
 |URL|http://192.168.122.142:3000|
-|Username|Password|
-|admin|admin|
+|Username|admin|
+|password|admin|
 
 Change the default password after the first login.
 11. Verify OpenTelemetry endpoints
